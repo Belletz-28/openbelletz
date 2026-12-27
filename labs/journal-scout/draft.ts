@@ -3,9 +3,9 @@
 // frontmatter, slug, chart, post-check, and the decision to write into src/ at all.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { skeleton, templateKey, templates } from "../../src/lib/editorial";
+import { skeleton, templateKey, templates } from "./editorial";
 import { barChartSvg, chartAlt } from "./chart";
-import { ROOT, SCOUT_DIR, type ScoutConfig } from "./config";
+import { SCOUT_DIR, type ScoutConfig } from "./config";
 import { renderDigest } from "./extract";
 import { chat, ensureServer, modelId, parseJson, stopServer } from "./model";
 import { paths, redactOptions } from "./pipeline";
@@ -27,16 +27,15 @@ export function slugify(title: string): string {
   return out || "bozza";
 }
 
-export function uniqueSlug(section: Section, base: string, root = ROOT): string {
-  const taken = (s: string) => ["it", "en"].some((l) => existsSync(join(root, "src/content/journal", section, l, `${s}.md`))) || existsSync(join(root, "public/journal/media", `${s}.svg`));
+export function uniqueSlug(section: Section, base: string, dir = join(SCOUT_DIR, "drafts")): string {
+  const taken = (s: string) => existsSync(join(dir, section, `${s}.md`)) || existsSync(join(dir, "media", `${s}.svg`));
   let s = base;
   for (let i = 2; taken(s); i++) s = `${base}-${i}`;
   return s;
 }
 
 /** Published Italian entries of the section, shortest first, as few-shot examples. */
-export function examples(section: Section, n: number, root = ROOT): string[] {
-  const dir = join(root, "src/content/journal", section, "it");
+export function examples(section: Section, n: number, dir = join(SCOUT_DIR, "examples", section)): string[] {
   let files: string[] = [];
   try {
     files = readdirSync(dir).filter((f) => f.endsWith(".md") && !f.includes("template"));
@@ -176,10 +175,14 @@ export async function draftCandidate(cfg: ScoutConfig, id: string, log = (s: str
     result.rejected = join(SCOUT_DIR, "reports", `${slug}.rejected.md`);
     writeFileSync(result.rejected, entry);
   } else {
-    result.file = join(ROOT, "src/content/journal", c.section, "it", `${slug}.md`);
+    const draftsDir = join(SCOUT_DIR, "drafts", c.section);
+    mkdirSync(draftsDir, { recursive: true });
+    result.file = join(draftsDir, `${slug}.md`);
     writeFileSync(result.file, entry);
     if (svg && chartRel) {
-      result.chart = join(ROOT, "public", chartRel);
+      const mediaDir = join(SCOUT_DIR, "drafts", "media");
+      mkdirSync(mediaDir, { recursive: true });
+      result.chart = join(mediaDir, `${slug}.svg`);
       writeFileSync(result.chart, svg!);
     }
   }

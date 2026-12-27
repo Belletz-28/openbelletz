@@ -2,19 +2,30 @@
 // which journal pages changed, so they recrawl them without waiting. Google does not use
 // IndexNow: Search Console and the sitemap still cover it.
 // Off unless INDEXNOW_KEY is set; the site then publishes /<key>.txt (src/pages/[key].txt.ts).
-//   bun scripts/indexnow.ts --since <git-ref> [--dry-run]
-//   bun scripts/indexnow.ts --all [--dry-run]     every URL in dist/'s sitemaps (first submit;
-//                                                   run after bun run build: bun run indexnow:all)
+//   bun templates/indexnow/indexnow.ts --since <git-ref> [--dry-run] [--site https://example.com]
+//   bun templates/indexnow/indexnow.ts --all [--dry-run] [--site https://example.com]
+//
+// Set INDEXNOW_SITE (or pass --site) and INDEXNOW_KEY in your environment.
 // Only node: modules.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-export const SITE = "https://buildwithbelletz.com";
+export const DEFAULT_SITE = "https://example.com";
 export const KEY_RE = /^[A-Za-z0-9-]{8,128}$/;
 const ENDPOINT = "https://api.indexnow.org/indexnow";
 
+export function normalizeSite(site: string): string {
+  const s = site.trim().replace(/\/+$/, "");
+  const u = new URL(s);
+  if (u.protocol !== "https:" && u.protocol !== "http:") {
+    throw new Error(`INDEXNOW_SITE must be an http(s) URL, got ${site}`);
+  }
+  return u.origin;
+}
+
 /** Journal page URLs for the changed content files. Drafts and removed files are skipped. */
-export function changedUrls(files: string[], read: (path: string) => string | null): string[] {
+export function changedUrls(files: string[], read: (path: string) => string | null, site = DEFAULT_SITE): string[] {
+  const base = normalizeSite(site);
   const urls = new Set<string>();
   for (const file of files) {
     const m = file.match(/^src\/content\/journal\/(posts|research|lab)\/(en|it)\/(.+)\.mdx?$/);
@@ -24,17 +35,18 @@ export function changedUrls(files: string[], read: (path: string) => string | nu
     const fm = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).split(/^---\s*$/m)[1] ?? "";
     if (/^draft:\s*(true|yes|on)\s*(#.*)?$/im.test(fm)) continue;
     const [, section, lang, slug] = m;
-    urls.add(`${SITE}/${lang}/journal/${section}/${slug}/`);
-    urls.add(`${SITE}/${lang}/journal/${section}/`);
-    urls.add(`${SITE}/${lang}/journal/`);
+    urls.add(`${base}/${lang}/journal/${section}/${slug}/`);
+    urls.add(`${base}/${lang}/journal/${section}/`);
+    urls.add(`${base}/${lang}/journal/`);
   }
   return [...urls].sort();
 }
 
 /** Home pages, when a push changes what they show (project cards, copy, sections). */
-export function sitePageUrls(files: string[]): string[] {
+export function sitePageUrls(files: string[], site = DEFAULT_SITE): string[] {
+  const base = normalizeSite(site);
   const home = files.some((f) => /^src\/(i18n\/|components\/localized\/|pages\/\[lang\]\/index\.astro$)/.test(f));
-  return home ? [`${SITE}/en/`, `${SITE}/it/`] : [];
+  return home ? [`${base}/en/`, `${base}/it/`] : [];
 }
 
 /** <loc> values of a sitemap or sitemap index. */
@@ -43,14 +55,15 @@ export function sitemapLocs(xml: string): string[] {
 }
 
 /** Every page URL in dist/sitemap-index.xml and the sitemaps it lists. */
-export function allSitemapUrls(read: (path: string) => string | null, dist = "dist"): string[] {
+export function allSitemapUrls(read: (path: string) => string | null, dist = "dist", site = DEFAULT_SITE): string[] {
+  const base = normalizeSite(site);
   const index = read(`${dist}/sitemap-index.xml`);
   if (index === null) throw new Error(`${dist}/sitemap-index.xml not found: run bun run build first`);
   const urls = new Set<string>();
   for (const sm of sitemapLocs(index)) {
     const xml = read(`${dist}${new URL(sm).pathname}`);
     if (xml === null) throw new Error(`${sm} is listed but not in ${dist}/`);
-    for (const u of sitemapLocs(xml)) if (u.startsWith(`${SITE}/`)) urls.add(u);
+    for (const u of sitemapLocs(xml)) if (u.startsWith(`${base}/`)) urls.add(u);
   }
   return [...urls].sort();
 }
@@ -82,14 +95,19 @@ function findCommit(ref: string): "found" | "missing" | "unavailable" {
   return hasCommit(ref) ? "found" : "unavailable";
 }
 
-export function payload(key: string, urlList: string[]) {
-  const host = new URL(SITE).host;
-  return { host, key, keyLocation: `${SITE}/${key}.txt`, urlList };
+export function payload(key: string, urlList: string[], site = DEFAULT_SITE) {
+  const base = normalizeSite(site);
+  const host = new URL(base).host;
+  return { host, key, keyLocation: `${base}/${key}.txt`, urlList };
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const since = args[args.indexOf("--since") + 1];
+  const sinceIdx = args.indexOf("--since");
+  const since = sinceIdx >= 0 ? args[sinceIdx + 1] : undefined;
+  const siteIdx = args.indexOf("--site");
+  const siteRaw = (siteIdx >= 0 ? args[siteIdx + 1] : undefined) ?? process.env.INDEXNOW_SITE ?? DEFAULT_SITE;
+  const site = normalizeSite(siteRaw);
   const dryRun = args.includes("--dry-run");
   const all = args.includes("--all");
   const key = process.env.INDEXNOW_KEY?.trim();
@@ -102,7 +120,7 @@ async function main() {
   let urls: string[];
   if (all) {
     // IndexNow accepts up to 10,000 URLs per request.
-    urls = allSitemapUrls(read).slice(0, 10_000);
+    urls = allSitemapUrls(read, "dist", site).slice(0, 10_000);
   } else {
     if (!since || since.startsWith("--") || /^0+$/.test(since)) {
       console.log("indexnow: skipped (no --since commit to diff against)");
@@ -115,19 +133,19 @@ async function main() {
     }
     if (base === "unavailable") {
       console.log(`indexnow: ${since} could not be fetched into this shallow clone, submitting the whole sitemap`);
-      urls = allSitemapUrls(read).slice(0, 10_000);
+      urls = allSitemapUrls(read, "dist", site).slice(0, 10_000);
     } else {
       const files = git("diff", "--name-only", `${since}..HEAD`, "--", "src/content/journal", "src/i18n", "src/components/localized", "src/pages")
         .split("\n")
         .filter(Boolean);
-      urls = [...new Set([...changedUrls(files, read), ...sitePageUrls(files)])].sort();
+      urls = [...new Set([...changedUrls(files, read, site), ...sitePageUrls(files, site)])].sort();
     }
   }
   if (urls.length === 0) {
     console.log("indexnow: no published page changed");
     return;
   }
-  const body = payload(key, urls);
+  const body = payload(key, urls, site);
   if (dryRun) {
     console.log(JSON.stringify(body, null, 2));
     return;

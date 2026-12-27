@@ -2,9 +2,9 @@
 // src/ (privacy) or mark it as needing work (schema, template); warnings go to the owner.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { h2Headings, missingHeadings, templateKey } from "../../src/lib/editorial";
-import { journalSchema } from "../../src/lib/schemas";
-import { ROOT } from "./config";
+import { h2Headings, missingHeadings, templateKey } from "./editorial";
+import { validateFrontmatter } from "./schema";
+import { SCOUT_DIR } from "./config";
 import { numberSet, unknownNumbers } from "./numbers";
 import { leaks, type RedactOptions } from "./redact";
 import type { Section } from "./types";
@@ -34,14 +34,14 @@ export function readFrontmatter(text: string): { data: Record<string, unknown>; 
   return { data, body: m[2]! };
 }
 
-function bannedWords(root = ROOT): string[] {
+function bannedWords(dir = SCOUT_DIR): string[] {
   let en: string[] = [];
   try {
-    en = (JSON.parse(readFileSync(join(root, "translation/glossary.json"), "utf8")) as { banned: string[] }).banned;
+    en = (JSON.parse(readFileSync(join(dir, "banned-words.json"), "utf8")) as { banned: string[] }).banned;
   } catch {
     en = [];
   }
-  // docs/VOICE.md §4, plus anything that sells
+  // House style rules plus sales/hype wording.
   const it = ["rivoluzionari\\w*", "game changer", "sbloccare il potenziale", "potentissim\\w*", "incredibil\\w*", "semplicissim\\w*", "in questo articolo", "scopri come", "il futuro è adesso",
     "servizi", "clienti", "contattami", "contattaci", "offro", "offriamo", "preventiv\\w*", "consulenz\\w*", "freelance"];
   return [...en.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), ...it];
@@ -56,8 +56,7 @@ export function checkDraft(text: string, section: Section, digestText: string, r
     r.errors.push("no frontmatter");
     return r;
   }
-  const parsed = journalSchema.safeParse(fm.data);
-  if (!parsed.success) r.errors.push(...parsed.error.issues.map((i) => `frontmatter ${i.path.join(".")}: ${i.message}`));
+  r.errors.push(...validateFrontmatter(fm.data));
   if (fm.data.draft !== true) r.errors.push("draft must be true: the owner publishes, not the scout");
   if (section !== "lab" && fm.data.status !== undefined) r.errors.push("status is for lab entries only");
   const key = templateKey(section, typeof fm.data.format === "string" ? fm.data.format : undefined);

@@ -118,7 +118,7 @@ describe("draft assembly", () => {
     expect(slugify("Perché è così?")).toBe("perche-cosi");
     expect(slugify("Un profilo per le shards: +1829, -8 righe con Hy-MT3 7B")).toBe("profilo-per-shards-righe-con-mt3-7b");
   });
-  test("frontjdoer is deterministic and the chart goes in the first section", () => {
+  test("frontmatter is deterministic and the chart goes in the first section", () => {
     const e = buildEntry(c, { title: 'Il "gate"', description: "d", body: `# Titolo\n\n${body}` }, "/journal/media/x.svg");
     expect(e).toContain('title: "Il \\"gate\\""');
     expect(e).toContain("draft: true\nformat: note");

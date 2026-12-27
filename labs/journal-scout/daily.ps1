@@ -1,5 +1,5 @@
-# Entry point for a scheduled run (docs/SCOUT.md): runs scout:day for yesterday, or
-# scout:weekly with -Weekly, from the repo root, appending to .scratch/scout-daily.log.
+# Entry point for a scheduled run: runs scout:day for yesterday, or scout:weekly with -Weekly,
+# from the repo root, appending to .scratch/scout-daily.log.
 # The scout never registers this itself; the owner creates the Task Scheduler entry.
 param([switch]$Weekly)
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

@@ -1,4 +1,4 @@
-// scout:day = collect -> redact -> extract, with files under the gitignored scout/ folders.
+// scout:day = collect -> redact -> extract, with files under the gitignored folders in SCOUT_DIR.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hasLocalConfig, SCOUT_DIR, type ScoutConfig } from "./config";
@@ -40,7 +40,7 @@ export interface DayOptions {
 
 export async function runDay(cfg: ScoutConfig, o: DayOptions): Promise<{ digest: Digest; candidates: CandidateFile | null }> {
   const log = o.log ?? ((s: string) => console.error(s));
-  if (!hasLocalConfig()) log("note: scout/sources.local.json is missing, running on the example config (empty denylist).");
+  if (!hasLocalConfig()) log("note: sources.local.json is missing, running on sources.example.json (example denylist).");
   let raw: Digest;
   if (o.reuse && existsSync(paths.raw(o.date))) {
     raw = JSON.parse(readFileSync(paths.raw(o.date), "utf8")) as Digest;

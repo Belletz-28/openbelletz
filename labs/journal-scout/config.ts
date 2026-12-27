@@ -1,5 +1,5 @@
-// Scout configuration: scout/sources.json (committed, example values) deep-merged with
-// scout/sources.local.json (gitignored, real paths and denylist). Only node: modules.
+// Scout configuration: sources.example.json (or sources.json) deep-merged with
+// sources.local.json (gitignored, real paths and denylist). Only node: modules.
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -14,7 +14,7 @@ export interface ScoutConfig {
 }
 
 export const ROOT = resolve(import.meta.dirname, "../..");
-export const SCOUT_DIR = join(ROOT, "scout");
+export const SCOUT_DIR = import.meta.dirname;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -32,7 +32,8 @@ export function deepMerge(base: Json, over: Json): Json {
 export const expandHome = (p: string): string => (p === "~" || p.startsWith("~/") || p.startsWith("~\\") ? join(homedir(), p.slice(1)) : p);
 
 export function loadConfig(dir = SCOUT_DIR): ScoutConfig {
-  const base = JSON.parse(readFileSync(join(dir, "sources.json"), "utf8")) as Json;
+  const basePath = existsSync(join(dir, "sources.json")) ? join(dir, "sources.json") : join(dir, "sources.example.json");
+  const base = JSON.parse(readFileSync(basePath, "utf8")) as Json;
   const localPath = join(dir, "sources.local.json");
   const local = existsSync(localPath) ? (JSON.parse(readFileSync(localPath, "utf8")) as Json) : {};
   return deepMerge(base, local) as unknown as ScoutConfig;

@@ -1,17 +1,18 @@
 # Start or stop the dedicated llama.cpp server used by the journal scout.
-# Port, context and model file come from scout/sources.json, overridden by
-# scout/sources.local.json. Never touches other llama processes: the owner's
-# router on 9931 and the translation server on 9932 are left alone, and -Stop
-# only stops the PID this script recorded.
+# Port, context and model file come from sources.example.json (or sources.json), overridden by
+# sources.local.json. Never touches other llama processes: -Stop only stops the PID this script recorded.
 #
 # Usage:  bun run scout:serve                     (starts, waits until healthy)
 #         bun run scout:serve:stop                (stops only the server this script started)
-#         pwsh scripts/scout/serve.ps1 -Model <file.gguf> [-Port 9933] [-Ctx 16384]
+#         pwsh labs/journal-scout/serve.ps1 -Model <file.gguf> [-Port 9933] [-Ctx 16384]
 param([switch]$Stop, [string]$Model, [int]$Port, [int]$Ctx)
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$cfg = Get-Content (Join-Path $root 'scout/sources.json') -Raw | ConvertFrom-Json
-$localPath = Join-Path $root 'scout/sources.local.json'
+$scriptDir = $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $scriptDir)
+$baseCfgPath = Join-Path $scriptDir 'sources.json'
+if (-not (Test-Path $baseCfgPath)) { $baseCfgPath = Join-Path $scriptDir 'sources.example.json' }
+$cfg = Get-Content $baseCfgPath -Raw | ConvertFrom-Json
+$localPath = Join-Path $scriptDir 'sources.local.json'
 if (Test-Path $localPath) {
   $local = Get-Content $localPath -Raw | ConvertFrom-Json
   if ($local.model) { foreach ($p in $local.model.PSObject.Properties) { $cfg.model | Add-Member -Force -NotePropertyName $p.Name -NotePropertyValue $p.Value } }

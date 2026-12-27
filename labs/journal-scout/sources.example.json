@@ -1,5 +1,5 @@
 {
-  "$comment": "Example config for the journal scout (docs/SCOUT.md). Real paths, names and the denylist go in scout/sources.local.json (gitignored), which overrides any key here.",
+  "$comment": "Example config for journal-scout. Copy to sources.local.json (gitignored) to override any key with real paths, names, and denylist.",
   "repos": {
     "discover": ["~/Desktop"],
     "include": [],

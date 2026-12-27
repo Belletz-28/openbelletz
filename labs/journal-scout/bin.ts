@@ -1,4 +1,4 @@
-// Journal scout CLI (docs/SCOUT.md).
+// Journal scout CLI.
 //   bun run scout:day [--date YYYY-MM-DD] [--reuse] [--no-model]
 //   bun run scout:draft <candidate-id>
 //   bun run scout:weekly [--end YYYY-MM-DD] [--days 7]
@@ -40,7 +40,7 @@ async function main(): Promise<number> {
     console.log(`Draft: ${r.file}${r.chart ? `\nChart: ${r.chart}` : ""}`);
     for (const e of r.check.errors) console.log(`  error: ${e}`);
     for (const w of r.check.warnings) console.log(`  warning: ${w}`);
-    console.log("\nNext: review the Italian draft, then `bun run i18n:auto` to generate the English version.");
+    console.log("\nNext: review the generated Italian draft before publishing.");
     return r.check.errors.length ? 1 : 0;
   }
   if (cmd === "weekly") {
@@ -49,7 +49,7 @@ async function main(): Promise<number> {
     console.error(`written ${file}`);
     return 0;
   }
-  console.error("usage: bin.ts day|draft|weekly (see docs/SCOUT.md)");
+  console.error("usage: bin.ts day|draft|weekly");
   return 2;
 }
 

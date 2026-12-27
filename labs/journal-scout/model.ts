@@ -79,7 +79,7 @@ export function parseJson<T>(text: string): T {
   return JSON.parse(t.slice(start, end + 1)) as T;
 }
 
-const servePs1 = join(ROOT, "scripts/scout/serve.ps1");
+const servePs1 = join(import.meta.dirname, "serve.ps1");
 
 /** Starts the scout server through serve.ps1. Returns true when this call started it. */
 export async function ensureServer(cfg: ScoutConfig["model"], model?: string): Promise<boolean> {
