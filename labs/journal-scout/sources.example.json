@@ -1,0 +1,26 @@
+{
+  "$comment": "Example config for the journal scout (docs/SCOUT.md). Real paths, names and the denylist go in scout/sources.local.json (gitignored), which overrides any key here.",
+  "repos": {
+    "discover": ["~/Desktop"],
+    "include": [],
+    "exclude": ["~/Desktop/example-client-repo"],
+    "maxCommitsPerRepo": 40
+  },
+  "github": { "enabled": true },
+  "claude": { "enabled": true, "projectsDir": "~/.claude/projects", "maxPromptsPerSession": 12 },
+  "redact": {
+    "denylist": ["ExampleClient", "example-private-project"],
+    "usernames": [],
+    "hostnames": []
+  },
+  "model": {
+    "file": "Ornith-1.5-9B-Q4_K_M.gguf",
+    "port": 9933,
+    "ctx": 16384
+  },
+  "extract": {
+    "minCommits": 2,
+    "minScore": 3,
+    "maxDigestChars": 24000
+  }
+}

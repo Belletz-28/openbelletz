@@ -1,0 +1,20 @@
+# openbelletz
+
+Public code, benchmarks, and reproducible templates behind the **Lab** and **Research** entries on [buildwithbelletz.com](https://buildwithbelletz.com).
+
+The main site repository stays private for operational reasons. Everything that can be released openly—local scripts, deterministic validators, templates, and tests—lands here instead, linked directly from each article's `repo` field.
+
+## Structure
+
+- [`labs/journal-scout/`](labs/journal-scout/) — Local pipeline (`collect → redact → extract → draft`) that turns a day of git commits into structured, post-checked Markdown drafts using `llama.cpp`.
+- [`templates/indexnow/`](templates/indexnow/) — IndexNow submission script handling shallow build clones (`HEAD~1` fetch with sitemap fallback).
+
+## Principles
+
+1. **Deterministic before intelligent** — Rules, redaction, schemas, and tests check everything a model should not decide.
+2. **No secrets, no private data** — Example configs only; local configs, transcripts, and private repo names are excluded.
+3. **Linked to measured write-ups** — Every module corresponds to a Lab or Research entry with numbers, limits, and next steps.
+
+## License
+
+[MIT](LICENSE)
