@@ -63,20 +63,35 @@ RTX 3060. Physical handset performance remains unmeasured.
 
 [Raw frame samples, renderer, host, pause latency and stability](metrics/gpu.json)
 
+A later editorial-only repackaging session produced a much lower frame cadence
+in the short browser functional checks (4.1 fps in Chrome and 4.7 fps in Edge
+on the final repeat).
+The original unmodified standalone HTML also measured about 4.1 fps when reopened
+in Chrome in the same session using the D3D11 launch flags. The cause was not
+isolated. The recorded 24-trial matrix remains the controlled performance result,
+and the interface displays its 8,192-agent capped median, 164.16 fps. The short
+functional checks establish interactions and artifact integrity and are reported
+separately. Frame cadence can differ between sessions on the same host.
+
 ## Lighthouse V2, local preview
 
 Lighthouse 13.9.0, hardware-accelerated Chrome, default simulated throttling
-for each profile. The final preview audit recorded:
+for each profile. The original hardware-validation build and the later editorial
+repackaging recorded these local audits:
 
 | Profile | Performance | Accessibility | Best practices | SEO | TBT | CLS |
 |:---|---:|---:|---:|---:|---:|---:|
-| Desktop | 79 | 100 | 100 | 60 | 484 ms | 0.0065 |
-| Mobile, emulated | 74 | 100 | 100 | 60 | 1,517 ms | 0.0000 |
+| Desktop, original validation | 79 | 100 | 100 | 60 | 484 ms | 0.0065 |
+| Mobile, original emulation | 74 | 100 | 100 | 60 | 1,517 ms | 0.0000 |
+| Desktop, editorial retest | 63 | 100 | 100 | 60 | 1,180 ms | 0.0065 |
+| Mobile, editorial retest | 68 | 100 | 100 | 60 | 9,257 ms | 0.0123 |
 
 The SEO score reflects the explicit preview `noindex, follow` policy. The
 performance score is limited by main-thread work during startup and animation,
 especially under the simulated mobile CPU conditions. The local HTTP audit
 does not establish the public network's performance or physical phone behavior.
+The original Lighthouse JSON is preserved in local commit `7998b45`. The later
+audit reflects the different runtime conditions observed in that test session.
 [Lighthouse results and failing audits](metrics/v2-lighthouse.json)
 
 ## Browser and artifact checks

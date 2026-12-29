@@ -13,6 +13,32 @@ The browser draws a mirrored mountain and a star field over the lake. Each
 streak follows a simulated velocity. Its altitude rises with a travelling
 wave and the ground underneath.
 
+## Why I put the simulation in Blood
+
+The compelling part of Blood is the contract around a calculation. The rain
+function explicitly receives a writable height field. The mesh generator can
+read that field and write only its output buffer. The swarm reads the terrain
+and updates its own state. Those signatures make the intended data flow visible
+when adding an algorithm or reviewing a change.
+
+I tested the language's contracts with three small compiler checks, each paired
+with an accepted version. Blood rejected an attempted write through a read-only
+parameter, an undeclared propagated error, and an entry point requesting Stdio
+without the corresponding package grant. All three passed when the missing
+declaration was corrected. The failure and Stdio tests are independent examples.
+
+That combination is especially attractive for small simulation engines, geometry
+and data-processing kernels, parsers with domain errors, and components where
+host privileges should be deliberate. In Vesper I can run the exact same compact
+WASM binary in Node for deterministic checks and in a browser to draw the result.
+It has zero imports and weighs 12,955 bytes compressed. The first small version
+also passed its initial compiler check using the bundled documentation and
+signatures, a useful observation for AI-assisted work in this limited setting.
+
+These are concrete reasons to explore Blood. I wanted to find out what they cost
+when the workload grows, particularly in the neighbour search and erosion tests.
+[Compiler probes and decision record](EVIDENCE.md) · [Attempt log](ATTEMPTS.md)
+
 ## How much does a neighbour cost?
 
 I ran the same Blood module in Node without drawing the scene. Each firefly
@@ -55,25 +81,39 @@ The benchmark rotates execution order and excludes three warm-up rounds,
 field resets and verification. These results describe one workload on a
 shared host. [Raw erosion results](metrics/erosion.json)
 
-## Would I use Blood again?
+## Where Blood fits, and what it costs
 
-For this lab I would. I could keep the simulation in one WASM module and
-check its interface before running it. I tried writing through a read-only
-buffer, propagating an undeclared error and requesting Stdio in a sample
-entry point with an empty capability list. The checker rejected all three.
-Each one passed after changing a single declaration.
+I would use Blood again for an isolated computation with several stages, a small
+host interface and testable invariants. The value grows when the contract is as
+important as numerical speed, including shared buffers, explicit domain errors,
+and a computational core reused by more than one host.
 
-That comes with a pinned pre-alpha toolchain and a JavaScript host that
-still manages memory views and GPU uploads. For erosion alone, I would
-keep JavaScript on this host. Blood finished faster than JavaScript in
-3 of 21 timed rounds and faster than C in 10. The 13.6× improvement came
-from changing how many neighbours each agent sees.
+For a simple JavaScript-only erosion loop, the direct typed-array implementation
+is easier to integrate and was faster here. Blood's median elapsed time was 10.7%
+longer than JavaScript's and its p95 was 359.47 ms versus 220.35 ms. The two WASM implementations
+had almost identical medians, but C had the lower p95. Blood beat JavaScript in
+3 of 21 timed rounds and C in 10. These are measurements of one algorithm and
+one shared host.
+
+The integration cost is tangible. The compiler, Clang and wasm-ld need a pinned,
+repeatable build. The JavaScript bridge still allocates memory, passes buffer
+offsets and lengths, constructs typed-array views and uploads the result to WebGL.
+Any change to the exported data layout needs host-side validation. Blood 0.0.26
+is early pre-alpha with no backward compatibility promised before 1.0, so I would
+budget for upgrade tests and migration work before using it in a long-lived product.
+
+The compiler also cannot catch every mistake in a simulation. The initial scene
+had valid code with inward-facing geometry and needed visual corrections. The
+13.6× improvement came from changing how many neighbours each agent sees, changing
+its trajectory in the process. Blood runs the simulation on one CPU thread in this
+lab. A GPU-first computation or a production service depending on a broad, mature
+ecosystem would deserve a different toolchain evaluation.
 
 [Decision record, compiler diagnostics and verification steps](EVIDENCE.md)
 
 ## What the camera hides
 
-The initial page weighs 177,331 bytes when the seven files are gzipped separately at level 9, including
+The initial page weighs 178,648 bytes when the seven files are gzipped separately at level 9, including
 12,955 bytes of compressed WASM. Open **Benchmarks** for the separate
 report and the JSON download. The CPU measurements ran under Node v24.22.3
 on an AMD EPYC 9V74 cloud host with a two-CPU quota.
@@ -99,9 +139,9 @@ Physical phones remain unmeasured. The film steps through 384 frames offline.
 
 ## X draft
 
-Why Blood? Three small compiler tests caught three mistakes. JS still won the erosion test.
+Why Blood? Explicit mutation, declared failures and reviewable host access. Three paired compiler checks confirm those contracts.
 
-A 13.6× speedup at 32,768 agents came from checking fewer neighbours. Both runs used Blood.
+One 12.7 KiB gzipped WASM in Node and the browser. JS won erosion. The search algorithm drove the 13.6× gain.
 
-Offline clip · 8,192 agents
+Offline clip
 https://github.com/Belletz-28/openbelletz/pull/1

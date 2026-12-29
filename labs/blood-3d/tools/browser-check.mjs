@@ -143,6 +143,13 @@ try {
   await shot(desktop.page, 'orbit')
   await desktop.page.click('#bench')
   await desktop.page.waitForSelector('#results table')
+  if (existsSync(root + 'metrics/gpu.json')) {
+    const gpu = JSON.parse(readFileSync(root + 'metrics/gpu.json', 'utf8'))
+    if (gpu.passed) {
+      const fps = gpu.trials.filter((trial) => trial.count === 8192 && trial.search === 'capped').map((trial) => trial.fps).sort((a, b) => a - b)
+      assert.equal(await desktop.page.locator('.cards strong').last().textContent(), fps[Math.floor(fps.length / 2)] + ' fps')
+    }
+  }
   await shot(desktop.page, 'metrics')
   const measured = JSON.parse(readFileSync(root + 'metrics/stress.json', 'utf8'))
   for (const key of ['p95Ms', 'lastCandidateVisits', 'medianMs']) {
@@ -155,6 +162,9 @@ try {
   }
   await desktop.page.click('#readWhy')
   await desktop.page.waitForSelector('#results section')
+  assert.ok(await desktop.page.getByRole('heading', { name: 'Where Blood offers value' }).isVisible())
+  assert.ok(await desktop.page.getByRole('heading', { name: 'When I would choose it' }).isVisible())
+  assert.ok(await desktop.page.getByRole('heading', { name: 'Disadvantages and tradeoffs' }).isVisible())
   assert.equal(await desktop.page.locator('#results details').count(), 3)
   await desktop.page.locator('#results summary').first().click()
   assert.match(await desktop.page.locator('#results').innerText(), /cannot_mutate_immutable_borrow/)
@@ -176,7 +186,10 @@ try {
     reducedMotion: 'reduce',
   })
   await mobile.page.locator('#fallback').waitFor({ state: 'hidden' })
-  await mobile.page.waitForTimeout(500)
+  await mobile.page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
   assert.equal(await mobile.page.locator('#motion').textContent(), 'Play')
   const still = await pixels(mobile.page)
   await mobile.page.waitForTimeout(800)

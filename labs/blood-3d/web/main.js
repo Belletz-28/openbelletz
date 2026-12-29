@@ -246,6 +246,10 @@ function showReport(data) {
   const { stress, erosion, build, browser } = data
   const gpu = data.gpu?.passed ? data.gpu : null
   const gpuBrowser = data['browser-gpu']
+  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
+  const hardwareFps = gpu
+    ? median(gpu.trials.filter((trial) => trial.count === 8192 && trial.search === 'capped').map((trial) => trial.fps))
+    : gpuBrowser?.passed ? gpuBrowser.fps : null
   const title = (text) => element(results, 'h3', text)
   const note = (text) => element(results, 'p', text)
   const exact = stress.agents['32768-exact'],
@@ -259,14 +263,14 @@ function showReport(data) {
   for (const [value, name] of [
     [(exact.medianMs / cap.medianMs).toFixed(1) + '×', 'Visit cap / 32K'],
     [fmt(erosion.blood.dropsPerSecond), 'Blood drops / s'],
-    gpuBrowser?.passed ? [gpuBrowser.fps + ' fps', 'Hardware WebGL · 8K'] : [browser.fps + ' fps', 'Software WebGL'],
+    hardwareFps !== null ? [hardwareFps + ' fps', 'Hardware WebGL · 8K'] : [browser.fps + ' fps', 'Software WebGL'],
   ]) {
     const card = element(cards, 'div')
     element(card, 'strong', value)
     element(card, 'small', name)
   }
-  if (gpu && gpuBrowser?.passed) {
-    note('Hardware WebGL figure from the separate ' + gpu.hardware.gpu.split(',')[0] + ' desktop run.')
+  if (gpu) {
+    note('Hardware WebGL figure is the median of three night-scene trials with the visit cap on the separate ' + gpu.hardware.gpu.split(',')[0] + ' desktop.')
   }
   title('01   Swarm scaling')
   note('The 60 Hz frame budget is 16.67 ms, including drawing. These CPU timings cover the swarm alone.')
@@ -358,7 +362,6 @@ function showReport(data) {
       '. Software rendering. Shared CPU load can affect timing.',
   )
   if (gpu) {
-    const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
     title('Hardware WebGL')
     note(gpu.hardware.gpu + ' · ' + gpu.hardware.cpu + ' · Chromium ' + gpu.hardware.chrome)
     note('Night scene · 1280 × 800 · three 5-second trials per condition after 2 seconds of warm-up. Frame cadence includes CPU simulation, uploads and browser rendering. Mobile viewports were emulated on this desktop GPU.')
@@ -427,12 +430,30 @@ function showWhy({ probes, build, erosion, stress }) {
   }
   heading('Would I use Blood again?')
   note(
-    'Yes for an experiment that needs explicit compiler checks and one simulation module shared between Node and a browser. For this erosion workload I would keep JavaScript if speed were the deciding factor.',
+    'Yes for a reusable computational core with an explicit contract: which data can change, which errors can propagate, and which host services may be requested. Vesper puts these contracts next to the numerical code and reuses the same module in Node and the browser.',
   )
-  heading('What worked')
+  heading('Where Blood offers value')
+  finding(
+    'Mutation boundaries you can review',
+    'Rain takes a mutable height field. Terrain meshing reads it and writes an output buffer. The swarm reads the terrain and mutates its agent state. The signatures show the intended writes, and the compiler rejected a write through a read-only parameter in the paired test. This is especially useful in numerical pipelines, simulation stages and geometry processing with shared buffers.',
+    'Inspect terrain functions',
+    'src/terrain.blood',
+  )
+  finding(
+    'Failures as part of the interface',
+    'The TooHigh example checked only after the caller declared fails { TooHigh }. This makes a newly propagated domain failure harder to overlook when reviewing parsers, validators and multi-step workflows. The probe is independent of Vesper, whose exported WASM functions use numeric return values.',
+    'Read the paired failure check',
+    'tools/probes.mjs',
+  )
+  finding(
+    'Deliberate host authority',
+    'A sample main requesting Stdio was rejected with caps: [] and accepted after the manifest granted Stdio. Vesper itself has an empty capability list and a separate FFI symbol pattern. This is useful to review a small component designed around limited host access. The host runtime policy and security tests still matter.',
+    'Inspect package capabilities',
+    'package.blood',
+  )
   const checks = finding(
-    'Three mistakes caught before execution',
-    'The compiler rejected a write through a read-only buffer, an undeclared failure and a main function requesting Stdio without a package grant. Each companion case passed after one declaration changed. Expand a pair to inspect both inputs and the compiler output.',
+    'Three paired compiler checks',
+    'Each rejected example has a matching accepted case with one declaration changed. Expand the pairs to inspect the exact inputs, diagnostic codes and compiler output.',
     'Run the paired checks',
     'tools/probes.mjs',
   )
@@ -459,14 +480,22 @@ function showWhy({ probes, build, erosion, stress }) {
       fmt(build.sizes.wasm.gzip) +
       ' bytes gzip). It declares ' +
       build.imports.length +
-      ' imports. The stress test also checks deterministic replay at four populations and both search budgets. These are properties of this build. Other languages can target WASM too.',
+      ' imports. The stress test checks deterministic replay at four populations and both search budgets. A shared calculation engine can therefore be tested outside the UI and reused by another host. Other languages also target WASM.',
     'Check imports and replay',
     'tools/stress.mjs',
   )
-  heading('What it costs')
+  finding(
+    'Objective feedback for assisted development',
+    'The first small numeric module passed blood check on its first attempt using the bundled documentation and signatures. The later paired probes gave objective compiler feedback. This makes Blood an interesting choice for narrow AI-assisted prototypes with deterministic fixtures. Larger codebases, services and productivity gains still need evaluation.',
+    'Read the development attempt log',
+    'ATTEMPTS.md',
+  )
+  heading('When I would choose it')
+  note('A portable calculation engine, staged data transformations with shared buffers, parsers with domain failures, or a small component with deliberately limited host services. In each case the explicit interface and compile-time checks matter alongside runtime performance. For a small JS-only calculation, GPU-first computation or a long-lived application that depends on a mature ecosystem, I would begin with the established platform.')
+  heading('Disadvantages and tradeoffs')
   const wins = (k) => erosion.blood.samplesMs.filter((v, i) => v < erosion[k].samplesMs[i]).length
   finding(
-    'No demonstrated speed advantage',
+    'Runtime speed and latency depend on the workload',
     'Erosion median in Node, seed ' +
       erosion.seed +
       ' · Blood ' +
@@ -481,21 +510,29 @@ function showWhy({ probes, build, erosion, stress }) {
       erosion.blood.samplesMs.length +
       ' measured rounds and faster than JS in ' +
       wins('js') +
-      '. All 24 output comparisons passed, including warm-ups. A single shared machine and seed cannot establish a general ranking.',
+      '. All 24 output comparisons passed, including warm-ups. Blood p95 was ' +
+      fmt(erosion.blood.p95Ms) + ' ms, versus ' + fmt(erosion.js.p95Ms) +
+      ' ms for JS and ' + fmt(erosion.clang.p95Ms) + ' ms for C/WASM. For this single erosion loop I would choose JS for speed and integration simplicity.',
     'Inspect the comparison',
     'tools/erosion.mjs',
   )
   finding(
-    'More moving parts',
-    'The lab pins Blood 0.0.26 and uses Clang and wasm-ld. The browser host allocates linear memory, passes buffer offsets and lengths, uploads to WebGL and draws the backdrop. A standalone JS implementation of the erosion loop needs no WASM bridge. We did not measure engineering time.',
+    'Build and host integration effort',
+    'The lab pins Blood 0.0.26, Clang and wasm-ld. The browser manages linear-memory allocations, buffer offsets and lengths, typed-array views and GPU uploads. An exported data-layout change needs validation on both sides. A standalone JS erosion implementation operates directly on a typed array. We did not measure development time.',
     'See the host code',
     'web/main.js',
   )
   finding(
-    'Upgrade risk',
-    'The 0.0.26 release describes Blood as early pre-alpha with no backward compatibility before 1.0. We tested the pinned version only.',
+    'Pre-alpha compatibility and adoption risk',
+    'The release describes Blood 0.0.26 as early pre-alpha with no backward compatibility before 1.0. A long-lived component would need a compiler pin, repeatable builds, upgrade tests and a migration plan. Library coverage, tooling and operations for larger production systems need their own evaluation.',
     'Read the release README',
     'https://github.com/anomalyco/blood/blob/v0.0.26/README.md',
+  )
+  finding(
+    'Compiler checks complement runtime and visual tests',
+    'The attempt log records inward-facing geometry and camera framing errors in code that compiled. Vesper also runs its numerical kernels on one CPU thread, while JavaScript and GLSL draw the scene. The compiler cannot select a correct numerical model, guarantee an approximation is suitable, or establish GPU frame time.',
+    'Inspect the visual and hardware validation',
+    'GPU-TESTS.md',
   )
   const exact = stress.agents['32768-exact'],
     cap = stress.agents['32768-capped']

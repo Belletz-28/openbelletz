@@ -10,9 +10,17 @@ Use **New seed** to change it, or open `/blood-3d/?seed=42` to reproduce the ter
 
 ## Why Blood?
 
-Open **Why Blood?** to see three compiler checks with accepted and rejected
-examples, the WASM boundary, the cost of integration and the limits of the
-performance comparison. [Decision record and reproduction notes](EVIDENCE.md).
+Blood makes the simulation's contracts explicit: which buffers can change,
+which domain failures a caller may propagate, and which host services an entry
+point can request. The project tests these declarations with three paired
+compiler checks and runs the same compact, zero-import WASM in Node and a browser.
+This is a promising fit for reusable numerical kernels, staged transformations
+and AI-assisted experiments with narrow interfaces and objective tests.
+
+Open **Why Blood?** for the concrete examples, where I would use those features,
+and the tradeoffs: the pinned pre-alpha compiler, WASM host integration, observed
+erosion performance, and the need for runtime and graphics validation.
+[Detailed decision record and reproduction notes](EVIDENCE.md).
 
 ## Benchmarks
 
