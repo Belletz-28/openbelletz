@@ -108,6 +108,17 @@ All 67 existing Bun tests also passed. No deployment took place.
 [Chrome browser check](metrics/browser-gpu.json) · [Edge browser check](metrics/browser-gpu-edge.json) ·
 [Offline HTML check and digest](metrics/standalone-check.json)
 
+## Release packaging
+
+The Windows results above describe their recorded builds. The release candidate
+adds the later Chrome and Edge cadence figures to the panel, points source links
+at main, and normalizes standalone text to LF. Its HTML differs from the Windows
+preview. The [Windows digest](metrics/standalone-check.json) identifies that
+historical preview only. The [software check](metrics/standalone-software.json)
+identifies the release HTML, tested from memory with networking disabled. Both
+use the same simulation WASM. The newer browser check uses SwiftShader and
+does not repeat the hardware matrix.
+
 ## Reproduction
 
 Follow the Windows commands in [README.md](README.md#hardware-validation-on-windows).

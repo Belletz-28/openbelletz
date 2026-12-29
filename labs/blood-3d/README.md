@@ -95,6 +95,11 @@ node tools/verify.mjs
 SERVE_ONLY=1 node tools/browser-check.mjs
 ```
 
+For a separate Linux offline smoke test run
+`CHROMIUM=/usr/bin/chromium node tools/standalone-check.mjs --software`.
+This loads the document from memory with networking disabled. The Windows
+file test remains separate.
+
 Serve `dist/` at the site root and visit `/blood-3d/`. The standalone export
 is `dist-wasm/vesper.html`. Set `ARTICLE_URL` at build time for the journal link.
 Set `CHROMIUM` to use a system binary. Run `sh tools/attempt.sh blood test`

@@ -28,6 +28,16 @@ if (data.gpu) {
   assert.equal(gpu.passed, true)
   assert.equal(gpu.wasmSHA256, sha)
   assert.equal(gpu.trials.length, 24)
+  assert.ok(gpu.method.renderer.includes(gpu.hardware.gpu.split(',')[0].trim()))
+  assert.doesNotMatch(gpu.method.renderer, /SwiftShader|llvmpipe|software/i)
+  assert.equal(gpu.method.mode, 'night')
+  assert.equal(gpu.method.seed, 42)
+  for (const trial of gpu.trials) {
+    assert.equal(trial.durationMs, 5000)
+    assert.deepEqual(trial.drawingBuffer, [1280, 800])
+    assert.ok(Number.isFinite(trial.pauseLatencyMs) && trial.pauseLatencyMs >= 0)
+  }
+  if (gpu.layoutRetest) assert.deepEqual(gpu.layoutRetest.drawingBuffer, [1688, 780])
   for (const count of [1024, 8192, 16384, 32768]) {
     for (const search of ['capped', 'all']) {
       assert.equal(gpu.trials.filter((trial) => trial.count === count && trial.search === search).length, 3)

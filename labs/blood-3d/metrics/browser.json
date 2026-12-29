@@ -1,16 +1,21 @@
 {
   "wasmSHA256": "92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2",
-  "fps": 1.4,
+  "localHeaders": true,
+  "fps": 1.3,
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "requests": [
     "/blood-3d/",
-    "/blood-3d/assets/style.c8c74a68d9.css",
-    "/blood-3d/assets/main.e672438ee7.js",
+    "/blood-3d/assets/style.658640a5f8.css",
+    "/blood-3d/assets/main.95c0cc919a.js",
     "/blood-3d/fonts/geist.woff2",
-    "/blood-3d/assets/blood3d.92ebf866dc.wasm",
-    "/blood-3d/fonts/jetbrains.woff2",
     "/blood-3d/fonts/bricolage.woff2",
+    "/blood-3d/fonts/jetbrains.woff2",
+    "/blood-3d/assets/blood3d.92ebf866dc.wasm",
     "/blood-3d/benchmarks.json"
   ],
+  "touchOrbit": true,
+  "pinchZoom": true,
+  "landscapeLayout": true,
+  "contextLossFallback": true,
   "passed": true
 }

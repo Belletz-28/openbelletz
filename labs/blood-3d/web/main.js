@@ -272,6 +272,11 @@ function showReport(data) {
   if (gpu) {
     note('Hardware WebGL figure is the median of three night-scene trials with the visit cap on the separate ' + gpu.hardware.gpu.split(',')[0] + ' desktop.')
   }
+  if (gpu && gpuBrowser?.passed && data['browser-gpu-edge']?.passed) {
+    note('Later functional checks on that desktop recorded ' + gpuBrowser.fps +
+      ' fps in Chrome and ' + data['browser-gpu-edge'].fps +
+      ' fps in Edge. These short checks used a different protocol. The large session-to-session change remains unexplained.')
+  }
   title('01   Swarm scaling')
   note('The 60 Hz frame budget is 16.67 ms, including drawing. These CPU timings cover the swarm alone.')
   const chooser = element(element(results, 'label', 'Compare '), 'select')
@@ -411,7 +416,7 @@ function showReport(data) {
   )
   download.download = 'vesper-benchmarks.json'
 }
-const lab = 'https://github.com/Belletz-28/openbelletz/blob/claude/eager-mayer-tpjbta/labs/blood-3d/'
+const lab = 'https://github.com/Belletz-28/openbelletz/blob/main/labs/blood-3d/'
 function source(parent, name, url) {
   const a = element(parent, 'a', name)
   a.href = url.startsWith('https://') ? url : lab + url
@@ -518,7 +523,7 @@ function showWhy({ probes, build, erosion, stress }) {
   )
   finding(
     'Build and host integration effort',
-    'The lab pins Blood 0.0.26, Clang and wasm-ld. The browser manages linear-memory allocations, buffer offsets and lengths, typed-array views and GPU uploads. An exported data-layout change needs validation on both sides. A standalone JS erosion implementation operates directly on a typed array. We did not measure development time.',
+    'The lab pins Blood 0.0.26 and uses Clang and wasm-ld. The browser manages linear-memory allocations, buffer offsets and lengths, typed-array views and GPU uploads. An exported data-layout change needs validation on both sides. A standalone JS erosion implementation operates directly on a typed array. We did not measure development time.',
     'See the host code',
     'web/main.js',
   )

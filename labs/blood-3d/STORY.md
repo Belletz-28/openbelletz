@@ -113,12 +113,12 @@ ecosystem would deserve a different toolchain evaluation.
 
 ## What the camera hides
 
-The initial page weighs 178,648 bytes when the seven files are gzipped separately at level 9, including
+The initial page weighs 178,742 bytes when the seven files are gzipped separately at level 9, including
 12,955 bytes of compressed WASM. Open **Benchmarks** for the separate
 report and the JSON download. The CPU measurements ran under Node v24.22.3
 on an AMD EPYC 9V74 cloud host with a two-CPU quota.
 
-Headless Chromium with SwiftShader averaged **1.4 fps** at 1280 × 800 over
+Headless Chromium with SwiftShader averaged **1.3 fps** at 1280 × 800 over
 five seconds with 8,192 agents. On a separate Windows desktop with an RTX 3060
 and i5-10600K, the hardware-rendered night scene reached the following median
 frame cadences over three five-second trials per condition.
@@ -134,6 +134,9 @@ The 60-second capped run at 32,768 agents measured 51.48 fps (24.3 ms p95 frame 
 The exact search at that population remains deliberately expensive, with Pause taking as long
 as 2.084 seconds to activate in the automated trials. The FPS figures include CPU simulation,
 uploads and browser rendering. They describe two different machines and do not isolate GPU speed.
+Later functional checks on that desktop recorded 4.1 fps in Chrome and 4.7 fps
+in Edge. The protocols differ and the cause of the gap remains unresolved.
+See [hardware validation](GPU-TESTS.md) for both sessions.
 Physical phones remain unmeasured. The film steps through 384 frames offline.
 [Software browser report](metrics/browser.json) · [Hardware measurements](metrics/gpu.json)
 

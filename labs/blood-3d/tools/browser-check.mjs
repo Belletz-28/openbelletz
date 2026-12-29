@@ -177,6 +177,7 @@ try {
   )
   assert.deepEqual(await desktop.context.cookies(), [])
   results.requests = [...new Set(desktop.log.requests.map((u) => new URL(u).pathname))]
+  await desktop.context.close()
 
   const mobile = await open({
     viewport: { width: 390, height: 844 },
