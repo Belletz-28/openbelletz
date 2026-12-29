@@ -45,6 +45,13 @@ Other toolchains can also produce WASM.
   RMS units after 65 steps). [Samples and visits](metrics/stress.json) ·
   [implementation](src/swarm.blood). The offline film cannot establish live FPS.
 
+On a Windows desktop with a confirmed NVIDIA RTX 3060 renderer, the capped
+32,768-agent night scene measured 48.59 fps in the median of three trials,
+and 51.48 fps over 60 seconds. The full search measured 4.93 fps. These are
+browser frame-cadence measurements with a different CPU and platform from the
+original Node benchmark. See the [GPU test report](GPU-TESTS.md) for all
+populations, frame intervals, interaction latency and the emulated phone checks.
+
 ## Reproduce or audit
 
 Run the [build sequence](README.md#build) from this folder. The compiler

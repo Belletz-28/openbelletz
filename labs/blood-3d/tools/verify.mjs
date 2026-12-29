@@ -17,6 +17,48 @@ const sha = createHash('sha256').update(binary).digest('hex')
 assert.equal(build.wasmSHA256, sha)
 assert.equal(browser.wasmSHA256, sha)
 assert.equal(browser.passed, true)
+for (const key of ['browser-gpu', 'browser-gpu-edge']) {
+  if (!data[key]) continue
+  assert.equal(data[key].passed, true)
+  assert.equal(data[key].wasmSHA256, sha)
+  assert.doesNotMatch(data[key].renderer, /SwiftShader|llvmpipe|software/i)
+}
+if (data.gpu) {
+  const { gpu } = data
+  assert.equal(gpu.passed, true)
+  assert.equal(gpu.wasmSHA256, sha)
+  assert.equal(gpu.trials.length, 24)
+  for (const count of [1024, 8192, 16384, 32768]) {
+    for (const search of ['capped', 'all']) {
+      assert.equal(gpu.trials.filter((trial) => trial.count === count && trial.search === search).length, 3)
+    }
+  }
+  for (const trial of [...gpu.trials, ...gpu.extraTrials, gpu.soak, ...(gpu.layoutRetest ? [gpu.layoutRetest] : [])]) {
+    const sorted = trial.samplesMs.toSorted((a, b) => a - b)
+    const sum = sorted.reduce((total, sample) => total + sample, 0)
+    assert.ok(sorted.length > 0 && sorted.every((sample) => Number.isFinite(sample) && sample > 0))
+    assert.ok(sum >= trial.durationMs - 1)
+    assert.equal(trial.frames, sorted.length)
+    assert.ok(Math.abs(trial.fps - sorted.length * 1000 / sum) < 0.005001)
+    assert.ok(Math.abs(trial.medianMs - (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2) < 0.000501)
+    assert.equal(trial.p95Ms, sorted[Math.ceil(sorted.length * 0.95) - 1])
+    assert.equal(trial.maxMs, sorted.at(-1))
+    assert.equal(trial.renderer, gpu.method.renderer)
+    assert.deepEqual(trial.errors, [])
+    assert.deepEqual(trial.external, [])
+  }
+  assert.equal(gpu.soak.durationMs, 60000)
+  assert.equal(gpu.soak.count, 32768)
+  assert.equal(gpu.soak.search, 'capped')
+}
+if (data['v2-lighthouse']) {
+  for (const profile of ['desktop', 'mobile']) {
+    for (const name of ['performance', 'accessibility', 'best-practices', 'seo']) {
+      const score = data['v2-lighthouse'].profiles[profile].scores[name]
+      assert.ok(Number.isInteger(score) && score >= 0 && score <= 100)
+    }
+  }
+}
 assert.deepEqual(build.imports, [])
 assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(binary)), [])
 assert.deepEqual(read(site + 'assets/blood3d.' + sha.slice(0, 10) + '.wasm'), binary)

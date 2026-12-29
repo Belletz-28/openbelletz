@@ -8,27 +8,34 @@ import { gzipSync } from 'node:zlib'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const PINNED = '0.0.26'
-const version = execFileSync('blood', ['--version'], { encoding: 'utf8' }).trim()
+const reuseWasm = process.argv.includes('--reuse-wasm')
+const previous = reuseWasm ? JSON.parse(readFileSync(root + 'metrics/build.json', 'utf8')) : null
+const version = previous?.blood ?? execFileSync('blood', ['--version'], { encoding: 'utf8' }).trim()
 if (!version.startsWith(`blood ${PINNED} `)) throw new Error(`need blood ${PINNED}, found: ${version}`)
 
 const article = process.env.ARTICLE_URL ?? 'https://buildwithbelletz.com/'
 const started = performance.now()
 mkdirSync(`${root}dist-wasm`, { recursive: true })
-execFileSync(
-  'blood',
-  [
-    'build',
-    'blood3d',
-    '--target',
-    'wasm32-unknown-unknown',
-    '--emit',
-    'cdylib',
-    '-o',
-    'dist-wasm/blood3d.wasm',
-  ],
-  { cwd: root, stdio: 'inherit' },
-)
-const buildMs = Math.round(performance.now() - started)
+if (reuseWasm) {
+  const digest = createHash('sha256').update(readFileSync(root + 'dist-wasm/blood3d.wasm')).digest('hex')
+  if (digest !== previous.wasmSHA256) throw new Error('Existing WASM does not match the recorded compiler build')
+} else {
+  execFileSync(
+    'blood',
+    [
+      'build',
+      'blood3d',
+      '--target',
+      'wasm32-unknown-unknown',
+      '--emit',
+      'cdylib',
+      '-o',
+      'dist-wasm/blood3d.wasm',
+    ],
+    { cwd: root, stdio: 'inherit' },
+  )
+}
+const buildMs = previous?.buildMs ?? Math.round(performance.now() - started)
 
 rmSync(`${root}dist`, { recursive: true, force: true })
 // The demo lives under /blood-3d/; _headers, _redirects and 404.html stay at the site root.
@@ -37,8 +44,9 @@ const sizes = {}
 const size = (name, data) => {
   sizes[name] = { raw: data.length, gzip: gzipSync(data, { level: 9 }).length }
 }
+const webText = (path) => readFileSync(root + path, 'utf8').replaceAll('\r\n', '\n')
 const hashed = (source, base, ext) => {
-  const data = readFileSync(`${root}${source}`)
+  const data = ext === 'wasm' ? readFileSync(root + source) : Buffer.from(webText(source))
   const path = `/blood-3d/assets/${base}.${createHash('sha256').update(data).digest('hex').slice(0, 10)}.${ext}`
   writeFileSync(`${root}dist${path}`, data)
   size(ext, data)
@@ -47,7 +55,7 @@ const hashed = (source, base, ext) => {
 cpSync(root + 'web/fonts', root + 'dist/blood-3d/fonts', { recursive: true })
 for (const font of ['bricolage', 'geist', 'jetbrains'])
   size(font + '.woff2', readFileSync(root + 'web/fonts/' + font + '.woff2'))
-const html = readFileSync(`${root}web/index.html`, 'utf8')
+const html = webText('web/index.html')
   .replace('__STYLE__', hashed('web/style.css', 'style', 'css'))
   .replace('__SCRIPT__', hashed('web/main.js', 'main', 'js'))
   .replace('__WASM__', hashed('dist-wasm/blood3d.wasm', 'blood3d', 'wasm'))
@@ -56,7 +64,7 @@ writeFileSync(`${root}dist/blood-3d/index.html`, html)
 size('html', Buffer.from(html))
 writeFileSync(
   root + 'dist/404.html',
-  readFileSync(root + 'web/404.html', 'utf8').replace('__STYLE__', html.match(/href="([^"]+\.css)"/)[1]),
+  webText('web/404.html').replace('__STYLE__', html.match(/href="([^"]+\.css)"/)[1]),
 )
 cpSync(`${root}web/_headers`, `${root}dist/_headers`)
 cpSync(`${root}web/_redirects`, `${root}dist/_redirects`)
@@ -73,6 +81,7 @@ const report = {
   wasmSHA256: createHash('sha256').update(binary).digest('hex'),
   blood: version,
   buildMs,
+  ...(reuseWasm ? { reusedWasm: true } : {}),
   sizes,
   total,
 }

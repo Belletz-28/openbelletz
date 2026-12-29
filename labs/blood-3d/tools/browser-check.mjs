@@ -11,6 +11,8 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 const root = fileURLToPath(new URL('..', import.meta.url))
 const shots = process.argv[2]
+const hardware = process.env.HARDWARE_GPU === '1'
+const edge = hardware && process.env.BROWSER_REPORT_SUFFIX === 'edge'
 const types = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
@@ -48,7 +50,7 @@ if (process.env.SERVE_ONLY) {
 }
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
-  args: [
+  args: hardware ? ['--enable-gpu', '--use-angle=d3d11'] : [
     '--disable-accelerated-2d-canvas',
     '--use-angle=swiftshader',
     '--enable-unsafe-swiftshader',
@@ -93,6 +95,17 @@ try {
     ).join('')
   })
   assert.equal(results.wasmSHA256, JSON.parse(readFileSync(root + 'metrics/build.json')).wasmSHA256)
+  const documentResponse = await desktop.context.request.get(base)
+  assert.equal(documentResponse.status(), 200)
+  assert.match(documentResponse.headers()['content-security-policy'], /wasm-unsafe-eval/)
+  assert.match(documentResponse.headers()['content-security-policy'], /frame-ancestors 'none'/)
+  assert.match(documentResponse.headers()['cache-control'], /no-transform/)
+  assert.equal(documentResponse.headers()['x-robots-tag'], 'noindex, follow')
+  const wasmPath = await desktop.page.evaluate(() => document.body.dataset.wasm)
+  const wasmResponse = await desktop.context.request.get(new URL(wasmPath, base).href)
+  assert.equal(wasmResponse.headers()['content-type'], 'application/wasm')
+  assert.match(wasmResponse.headers()['cache-control'], /immutable/)
+  results.localHeaders = true
   results.fps = await desktop.page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -106,10 +119,15 @@ try {
       }),
   )
   results.renderer = await desktop.page.evaluate(() => {
-    const gl = document.createElement('canvas').getContext('webgl')
+    const gl = document.querySelector('#scene').getContext('webgl')
     const info = gl.getExtension('WEBGL_debug_renderer_info')
     return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
   })
+  if (hardware) {
+    assert.match(results.renderer, /NVIDIA|AMD|Intel/i, 'hardware renderer required')
+    assert.doesNotMatch(results.renderer, /SwiftShader|llvmpipe|software/i)
+    results.chromium = browser.version()
+  }
   await desktop.page.locator('#day').click()
   await desktop.page.waitForFunction(() =>
     document.querySelector('#phase').textContent.includes('NIGHT SWARM'),
@@ -164,12 +182,29 @@ try {
   await mobile.page.waitForTimeout(800)
   assert.ok(still.equals(await pixels(mobile.page)), 'reduced motion keeps the scene still')
   await shot(mobile.page, 'mobile')
+  const touch = await mobile.context.newCDPSession(mobile.page)
+  const point = (x, y, id = 0) => ({ x, y, id })
+  const dispatch = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+  await dispatch('touchStart', [point(195, 420)])
+  await dispatch('touchMove', [point(245, 450)])
+  await dispatch('touchEnd', [])
+  await mobile.page.waitForTimeout(300)
+  const afterOrbit = await pixels(mobile.page)
+  assert.ok(!still.equals(afterOrbit), 'touch orbit changes the picture')
+  await dispatch('touchStart', [point(160, 420, 0), point(230, 420, 1)])
+  await dispatch('touchMove', [point(120, 420, 0), point(270, 420, 1)])
+  await dispatch('touchEnd', [])
+  await mobile.page.waitForTimeout(300)
+  assert.ok(!afterOrbit.equals(await pixels(mobile.page)), 'pinch zoom changes the picture')
+  await touch.detach()
   await mobile.page.click('#why')
   await mobile.page.waitForSelector('#results section')
   await shot(mobile.page, 'why-mobile')
   await mobile.page.click('#readBench')
   await mobile.page.waitForSelector('#results table')
-  assert.equal(await mobile.page.locator('#results table').count(), 4)
+  const gpuAvailable = existsSync(root + 'metrics/gpu.json') && JSON.parse(readFileSync(root + 'metrics/gpu.json', 'utf8')).passed
+  const lighthouseAvailable = existsSync(root + 'metrics/v2-lighthouse.json')
+  assert.equal(await mobile.page.locator('#results table').count(), 4 + Number(gpuAvailable) + Number(lighthouseAvailable))
   assert.equal(await mobile.page.locator('#results table').first().locator('tbody tr').count(), 8)
   await shot(mobile.page, 'metrics-mobile')
   const download = mobile.page.waitForEvent('download')
@@ -191,6 +226,25 @@ try {
   assert.equal(await mobile.page.locator('#motion').textContent(), 'Play')
   assert.deepEqual(mobile.log.errors, [])
 
+  const landscape = await open({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+    reducedMotion: 'reduce',
+  })
+  await landscape.page.locator('#fallback').waitFor({ state: 'hidden' })
+  for (const id of ['scene', 'world', 'replay', 'motion', 'count', 'search', 'why', 'bench']) {
+    const box = await landscape.page.locator('#' + id).boundingBox()
+    assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 845 && box.y + box.height <= 391, id + ' is inside the landscape viewport')
+  }
+  assert.equal(await landscape.page.evaluate(() => document.documentElement.scrollHeight), 390)
+  await shot(landscape.page, 'landscape')
+  await landscape.page.click('#bench')
+  await landscape.page.waitForSelector('#results table')
+  await landscape.page.click('#report form button')
+  assert.deepEqual(landscape.log.errors, [])
+
   const noGl = await open({}, () => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
@@ -204,8 +258,20 @@ try {
 
   const noJs = await open({ javaScriptEnabled: false })
   assert.ok(await noJs.page.locator('#fallback').isVisible(), 'fallback without JavaScript')
+  const contextLoss = await open({ reducedMotion: 'reduce' })
+  await contextLoss.page.locator('#fallback').waitFor({ state: 'hidden' })
+  await contextLoss.page.evaluate(() => {
+    const gl = document.querySelector('#scene').getContext('webgl')
+    gl.getExtension('WEBGL_lose_context').loseContext()
+  })
+  await contextLoss.page.locator('#fallback').waitFor({ state: 'visible' })
+  assert.match(await contextLoss.page.locator('#fallback-text').textContent(), /could not start/)
+  results.touchOrbit = true
+  results.pinchZoom = true
+  results.landscapeLayout = true
+  results.contextLossFallback = true
   results.passed = true
-  writeFileSync(`${root}metrics/browser.json`, JSON.stringify(results, null, 2) + '\n')
+  writeFileSync(`${root}metrics/browser${hardware ? '-gpu' : ''}${edge ? '-edge' : ''}.json`, JSON.stringify(results, null, 2) + '\n')
   publishReport()
   console.log(JSON.stringify(results, null, 2))
 } finally {

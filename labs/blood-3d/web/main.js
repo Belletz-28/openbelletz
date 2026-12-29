@@ -244,24 +244,29 @@ function table(labels, rows) {
 let reportURL
 function showReport(data) {
   const { stress, erosion, build, browser } = data
+  const gpu = data.gpu?.passed ? data.gpu : null
+  const gpuBrowser = data['browser-gpu']
   const title = (text) => element(results, 'h3', text)
   const note = (text) => element(results, 'p', text)
   const exact = stress.agents['32768-exact'],
     cap = stress.agents['32768-capped']
   results.replaceChildren()
   note(
-    'Recorded run · Seed ' + stress.seed + ' · ' + stress.cpu + ' · Node ' + stress.node + ' · 2 CPU quota',
+    'Cloud CPU run · Seed ' + stress.seed + ' · ' + stress.cpu + ' · Node ' + stress.node + ' · 2 CPU quota',
   )
   const cards = element(results, 'div')
   cards.className = 'cards'
   for (const [value, name] of [
     [(exact.medianMs / cap.medianMs).toFixed(1) + '×', 'Visit cap / 32K'],
     [fmt(erosion.blood.dropsPerSecond), 'Blood drops / s'],
-    [browser.fps + ' fps', 'Software WebGL'],
+    gpuBrowser?.passed ? [gpuBrowser.fps + ' fps', 'Hardware WebGL · 8K'] : [browser.fps + ' fps', 'Software WebGL'],
   ]) {
     const card = element(cards, 'div')
     element(card, 'strong', value)
     element(card, 'small', name)
+  }
+  if (gpu && gpuBrowser?.passed) {
+    note('Hardware WebGL figure from the separate ' + gpu.hardware.gpu.split(',')[0] + ' desktop run.')
   }
   title('01   Swarm scaling')
   note('The 60 Hz frame budget is 16.67 ms, including drawing. These CPU timings cover the swarm alone.')
@@ -350,13 +355,37 @@ function showReport(data) {
   note(
     'Browser checks ' +
       (browser.passed ? 'passed' : 'failed') +
-      '. No physical phone or hardware GPU measurements. Shared CPU load can affect timing.',
+      '. Software rendering. Shared CPU load can affect timing.',
   )
+  if (gpu) {
+    const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
+    title('Hardware WebGL')
+    note(gpu.hardware.gpu + ' · ' + gpu.hardware.cpu + ' · Chromium ' + gpu.hardware.chrome)
+    note('Night scene · 1280 × 800 · three 5-second trials per condition after 2 seconds of warm-up. Frame cadence includes CPU simulation, uploads and browser rendering. Mobile viewports were emulated on this desktop GPU.')
+    table(
+      ['Agents', 'Search', 'Median FPS', 'Median p95 ms'],
+      [1024, 8192, 16384, 32768].flatMap((count) => ['capped', 'all'].map((search) => {
+        const trials = gpu.trials.filter((trial) => trial.count === count && trial.search === search)
+        return [fmt(count), search === 'capped' ? '4 per cell' : 'All', median(trials.map((t) => t.fps)), median(trials.map((t) => t.p95Ms))]
+      })),
+    )
+    note('60-second run at 32,768 agents with the visit cap: ' + gpu.soak.fps + ' fps, p95 ' + gpu.soak.p95Ms + ' ms. No physical phone measurements.')
+  } else {
+    note('No completed physical GPU or phone measurements.')
+  }
+  const lighthouse = data['v2-lighthouse']
+  if (lighthouse) {
+    title('Lighthouse · V2')
+    note('Local preview audits on desktop and emulated mobile; scores depend on the audit configuration. The experiment has an intentional noindex policy, which reduces its SEO score.')
+    table(['Profile', 'Performance', 'Accessibility', 'Best practices', 'SEO'],
+      Object.entries(lighthouse.profiles).map(([name, profile]) => [name, ...['performance', 'accessibility', 'best-practices', 'seo'].map((key) => profile.scores[key])]),
+    )
+  }
   note(
     build.blood +
       ' · Last build ' +
       fmt(build.buildMs) +
-      ' ms, cache allowed. The report is loaded separately.',
+      ' ms, cache allowed.' + (build.reusedWasm ? ' The verified WASM was reused when packaging this preview.' : '') + ' The report is loaded separately.',
   )
   table(
     ['Initial payload', 'Bytes', 'Gzip bytes'],

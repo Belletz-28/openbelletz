@@ -19,7 +19,7 @@ performance comparison. [Decision record and reproduction notes](EVIDENCE.md).
 Open **Benchmarks** below the live profiler on desktop or mobile. The simulation pauses
 while the dialog is open. Switch the chart between median step time, p95 and last-step
 candidate visits. The tables include horizontal drift, droplet throughput, scene kernels,
-software rendering, build time and transfer sizes. **Download all measurements** saves a
+software and hardware rendering, build time and transfer sizes. **Download all measurements** saves a
 JSON snapshot with individual timings, per-step visits, tool versions and browser checks.
 The first five steps of each 65-step run are warm-ups. Median averages the middle pair
 for even samples. P95 uses nearest rank.
@@ -27,8 +27,8 @@ for even samples. P95 uses nearest rank.
 The site loads `benchmarks.json` on demand. The single-file export embeds the same data.
 The build collects checked-in measurements. Run the scripts below sequentially to refresh
 them on another host. The browser check republishes the combined report after testing.
-The original cloud host had a quota of two CPUs. The recordings concern a single seed
-and hardware configuration.
+The original CPU measurements ran on a cloud host with a two-CPU quota. The separate
+hardware WebGL runs used a Windows desktop with an RTX 3060 and i5-10600K, also with seed 42.
 
 ## What's running
 
@@ -92,6 +92,36 @@ is `dist-wasm/vesper.html`. Set `ARTICLE_URL` at build time for the journal link
 Set `CHROMIUM` to use a system binary. Run `sh tools/attempt.sh blood test`
 to append a compiler command to the [attempt log](ATTEMPTS.md).
 
+## Hardware validation on Windows
+
+The [GPU test report](GPU-TESTS.md) records the hardware, 24 measured night-scene trials,
+additional viewports, a 60-second run, and the landscape layout correction. With the verified
+WASM already present in `dist-wasm/blood3d.wasm`, `node tools/build.mjs --reuse-wasm` packages
+the site without running the compiler again. It requires the exact recorded binary digest and
+preserves the original compiler timing. Use the normal build command to recompile Blood.
+
+With Playwright, Lighthouse and a local Chrome installation available, run in PowerShell:
+
+```powershell
+$env:CHROMIUM = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+$env:HARDWARE_GPU = '1'
+node tools/browser-check.mjs
+node tools/gpu-benchmark.mjs
+node tools/lighthouse-check.mjs
+node -e "import('./tools/report.mjs').then(m => m.publishReport())"
+node tools/standalone.mjs
+node tools/verify.mjs
+node tools/standalone-check.mjs
+```
+
+For the Edge run, set `CHROMIUM` to its executable and `BROWSER_REPORT_SUFFIX=edge`
+before executing `node tools/browser-check.mjs` with `HARDWARE_GPU=1`.
+
+The Windows GPU benchmark records browser frame cadence with D3D11 and rejects software rendering.
+It requires the NVIDIA desktop used in this experiment and `nvidia-smi`. The existing browser
+check defaults to SwiftShader unless `HARDWARE_GPU=1` is set. The raw GPU results, including the
+original and corrected landscape viewport, are in [metrics/gpu.json](metrics/gpu.json).
+
 ## Visual identity
 
 Keep all presentation outside the alpine scene consistent with
@@ -115,4 +145,5 @@ ffmpeg -framerate 24 -i dist-wasm/frames/%d.jpg -c:v libx264 -preset fast -crf 1
 ```
 
 The [v1 Lighthouse report](metrics/v1-lighthouse.json) applies only to the
-[original island](assets/v1-day.png). V2 has no Lighthouse or physical phone results.
+[original island](assets/v1-day.png). [V2 Lighthouse](metrics/v2-lighthouse.json) covers the
+local desktop and emulated mobile preview. Physical phone results remain unmeasured.

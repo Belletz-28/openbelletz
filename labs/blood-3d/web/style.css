@@ -543,6 +543,21 @@ details pre {
     gap: 4px;
   }
 }
+@media (max-height: 570px) and (orientation: landscape) {
+  main {
+    min-height: 0;
+  }
+  header,
+  aside {
+    top: 12px;
+  }
+  #controls {
+    bottom: 12px;
+  }
+  #stats {
+    margin: 4px 0;
+  }
+}
 .reportHead button {
   white-space: nowrap;
 }

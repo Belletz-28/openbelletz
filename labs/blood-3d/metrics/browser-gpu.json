@@ -1,0 +1,22 @@
+{
+  "wasmSHA256": "92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2",
+  "localHeaders": true,
+  "fps": 164.1,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "chromium": "159.0.8154.113",
+  "requests": [
+    "/blood-3d/",
+    "/blood-3d/assets/style.658640a5f8.css",
+    "/blood-3d/assets/main.52978ea93e.js",
+    "/blood-3d/assets/blood3d.92ebf866dc.wasm",
+    "/blood-3d/fonts/geist.woff2",
+    "/blood-3d/fonts/bricolage.woff2",
+    "/blood-3d/fonts/jetbrains.woff2",
+    "/blood-3d/benchmarks.json"
+  ],
+  "touchOrbit": true,
+  "pinchZoom": true,
+  "landscapeLayout": true,
+  "contextLossFallback": true,
+  "passed": true
+}

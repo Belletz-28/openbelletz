@@ -3,6 +3,7 @@
   "wasmSHA256": "92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2",
   "blood": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
   "buildMs": 26,
+  "reusedWasm": true,
   "sizes": {
     "bricolage.woff2": {
       "raw": 77836,
@@ -17,12 +18,12 @@
       "gzip": 40437
     },
     "css": {
-      "raw": 9356,
-      "gzip": 2707
+      "raw": 9557,
+      "gzip": 2764
     },
     "js": {
-      "raw": 30761,
-      "gzip": 11478
+      "raw": 32777,
+      "gzip": 12189
     },
     "wasm": {
       "raw": 32141,
@@ -30,11 +31,11 @@
     },
     "html": {
       "raw": 4329,
-      "gzip": 1690
+      "gzip": 1691
     }
   },
   "total": {
-    "raw": 224227,
-    "gzip": 176562
+    "raw": 226444,
+    "gzip": 177331
   }
 }
