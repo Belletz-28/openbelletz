@@ -147,4 +147,4 @@ Why Blood? Explicit mutation, declared failures and reviewable host access. Thre
 One 12.7 KiB gzipped WASM in Node and the browser. JS won erosion. The search algorithm drove the 13.6× gain.
 
 Offline clip
-https://github.com/Belletz-28/openbelletz/pull/1
+https://labs.buildwithbelletz.com/blood-3d/
