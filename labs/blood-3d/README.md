@@ -6,7 +6,7 @@ Use **New seed** to change it, or open `/blood-3d/?seed=42` to reproduce the ter
 
 [![Three counter-flowing streams above the lake](assets/vesper.jpg)](assets/vesper.mp4)
 
-**[Open the live lab](https://labs.buildwithbelletz.com/blood-3d/)** · [16-second film](assets/vesper.mp4) · [Experiment notes and X draft](STORY.md) · [Original plan](PLAN.md)
+**[Open the live lab](https://labs.buildwithbelletz.com/blood-3d/)** · [Read the article](https://buildwithbelletz.com/en/journal/lab/blood-wasm-vesper/) · [16-second film](assets/vesper.mp4) · [Experiment notes and X draft](STORY.md) · [Original plan](PLAN.md)
 
 ## Why Blood?
 
@@ -166,7 +166,9 @@ local desktop and emulated mobile preview. Physical phone results remain unmeasu
 The lab is a static Cloudflare Pages project of its own, separate from the main
 site: no Worker, no Functions, no zone-wide rules. Upload the contents of `dist/`
 as a new deployment. Headers and redirects travel with it in `web/_headers` and
-`web/_redirects`. On the custom domain the zone's HSTS setting (30 days)
+`web/_redirects`. Build with
+`ARTICLE_URL=https://buildwithbelletz.com/en/journal/lab/blood-wasm-vesper/`
+so that the footer's Journal link opens the article. On the custom domain the zone's HSTS setting (30 days)
 replaces the one-year value in `web/_headers`.
 
 To take it offline: detach `labs.buildwithbelletz.com` from the Pages project,
