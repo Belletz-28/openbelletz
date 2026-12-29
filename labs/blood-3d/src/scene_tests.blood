@@ -1,20 +1,5 @@
 namespace blood3d
 
-test "static mesh is whole triangles with finite values" {
-    let m: Vec<f32> = static_mesh()
-    assert m.len() > 0
-    assert m.len() % (STRIDE * 3) == 0
-    for x in m { assert x > -100.0 && x < 100.0 }
-}
-
-test "water moves with time" {
-    let a: Vec<f32> = water_mesh(0.0)
-    let b: Vec<f32> = water_mesh(1.0)
-    assert a.len() > 0
-    assert a.len() == b.len()
-    assert a[1] != b[1]
-}
-
 test "frame uniforms have the documented length and clamp pitch" {
     let a: Vec<f32> = frame_uniforms(0.0, 9.0, 18.0, 1.5, 1.0)
     let b: Vec<f32> = frame_uniforms(0.0, 1.4, 18.0, 1.5, 1.0)
@@ -22,21 +7,17 @@ test "frame uniforms have the documented length and clamp pitch" {
     assert a[5] == b[5]
 }
 
-fn outward_walls(m: Vec<f32>) -> u64 {
-    let n: u64 = 0
-    let t: u64 = 0
-    while t < m.len() {
-        // A side-wall vertex has a horizontal normal and sits on the edge of the square.
-        if m[t + 4] < 0.01 && m[t + 4] > -0.01 {
-            if m[t] * m[t + 3] + m[t + 2] * m[t + 5] > 4.0 { n += 1 }
-        }
-        t += STRIDE
-    }
-    n
+test "inverse transform of a constant spectrum is an impulse" {
+    let a: Vec<V3> = []
+    for i in 0..64u64 { a.push(v3(1.0,0.0,0.0)) }
+    inverse(mut a,0,1)
+    assert a[0].x == 64.0
+    for i in 1..64u64 { assert a[i].x == 0.0 }
 }
 
-test "all four side walls face outwards" {
-    let out: Vec<f32> = []
-    walls(mut out)
-    assert outward_walls(out) == out.len() / STRIDE
+test "wave spectrum moves and remains bounded" {
+    let a: Vec<V3> = waves(0.0)
+    let b: Vec<V3> = waves(1.0)
+    assert a[0].x != b[0].x
+    for v in b { assert v.x > -0.2 && v.x < 0.2 }
 }

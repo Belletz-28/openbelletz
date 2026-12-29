@@ -18,3 +18,67 @@ ok listed=0 picked=4 executed=1 passed=4 failed=0 skipped=0 refused=0 cached=3
 ok: 0 lint findings
 === attempt 10 | exit 0 | 6 ms | blood check
 ok: check
+=== attempt 11 | exit 0 | 2586 ms | blood test
+ok listed=0 picked=4 executed=4 passed=4 failed=0 skipped=0 refused=0
+=== attempt 12 | exit 0 | 3422 ms | blood test
+ok listed=0 picked=1 executed=0 passed=1 failed=0 skipped=0 refused=0 cached=1
+=== attempt 13 | exit 1 | 139 ms | node tools/build.mjs
+node:internal/child_process:1191
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+<ref *1> Error: spawnSync blood EPERM
+    at Object.spawnSync (node:internal/child_process:1191:20)
+    at spawnSync (node:child_process:929:24)
+    at execFileSync (node:child_process:972:15)
+    at file://./tools/build.mjs:10:17
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -1,
+  code: 'EPERM',
+  syscall: 'spawnSync blood',
+  path: 'blood',
+  spawnargs: [ '--version' ],
+  error: [Circular *1],
+  status: 0,
+  signal: null,
+  output: [ null, 'blood 0.0.26 (#9278c48e, store vintage #33f2e756)\n', '' ],
+  pid: 987,
+  stdout: 'blood 0.0.26 (#9278c48e, store vintage #33f2e756)\n',
+  stderr: ''
+}
+
+Node.js v24.22.3
+=== attempt 14 | exit 0 | 35658 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":35509,"sizes":{"css":{"raw":1476,"gzip":660},"js":{"raw":8431,"gzip":3108},"wasm":{"raw":16673,"gzip":7268},"html":{"raw":1540,"gzip":813}},"total":{"raw":28120,"gzip":11849}}
+=== attempt 15 | exit 0 | 4006 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":3806,"sizes":{"css":{"raw":1476,"gzip":660},"js":{"raw":8431,"gzip":3108},"wasm":{"raw":25339,"gzip":10318},"html":{"raw":1540,"gzip":813}},"total":{"raw":36786,"gzip":14899}}
+=== attempt 16 | exit 0 | 3317 ms | blood test
+ok listed=0 picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0
+=== attempt 17 | exit 0 | 2511 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":2210,"sizes":{"css":{"raw":1476,"gzip":660},"js":{"raw":8431,"gzip":3108},"wasm":{"raw":29538,"gzip":11779},"html":{"raw":1540,"gzip":814}},"total":{"raw":40985,"gzip":16361}}
+=== attempt 18 | exit 0 | 3762 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":3608,"sizes":{"css":{"raw":1476,"gzip":660},"js":{"raw":8431,"gzip":3108},"wasm":{"raw":31048,"gzip":12371},"html":{"raw":1540,"gzip":812}},"total":{"raw":42495,"gzip":16951}}
+=== attempt 19 | exit 0 | 1507 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":1363,"sizes":{"css":{"raw":1476,"gzip":660},"js":{"raw":8431,"gzip":3108},"wasm":{"raw":31119,"gzip":12444},"html":{"raw":1540,"gzip":813}},"total":{"raw":42566,"gzip":17025}}
+=== attempt 20 | exit 0 | 104 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":8,"sizes":{"css":{"raw":1842,"gzip":907},"js":{"raw":12951,"gzip":5085},"wasm":{"raw":31119,"gzip":12444},"html":{"raw":2114,"gzip":1059}},"total":{"raw":48026,"gzip":19495}}
+=== attempt 21 | exit 0 | 4574 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":3865,"sizes":{"css":{"raw":1852,"gzip":910},"js":{"raw":12992,"gzip":5108},"wasm":{"raw":31119,"gzip":12440},"html":{"raw":2114,"gzip":1057}},"total":{"raw":48077,"gzip":19515}}
+=== attempt 22 | exit 0 | 6256 ms | blood lint
+ok: 0 lint findings
+=== attempt 23 | exit 0 | 83 ms | blood check
+ok: check
+=== attempt 24 | exit 0 | 1487 ms | blood test
+ok listed=0 picked=3 executed=1 passed=3 failed=0 skipped=0 refused=0 cached=2
+=== attempt 25 | exit 0 | 299 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":30,"sizes":{"css":{"raw":2410,"gzip":999},"js":{"raw":14398,"gzip":5307},"wasm":{"raw":31119,"gzip":12440},"html":{"raw":2563,"gzip":1105}},"total":{"raw":50490,"gzip":19851}}

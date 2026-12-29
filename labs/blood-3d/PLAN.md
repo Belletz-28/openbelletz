@@ -1,7 +1,6 @@
 # Creative plan: version 2
 
-Status: **planned, nothing below is built yet**. Version 1, the low-poly island in this folder, works and is
-the baseline. It compiled on the first attempt, so it says little about Blood's limits. Version 2 should.
+Status: **historical proposal**. See [Vesper](README.md) for what shipped in the PR and how to reproduce the measurements.
 
 ## Concept
 

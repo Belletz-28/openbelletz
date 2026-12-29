@@ -10,13 +10,21 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 const root = fileURLToPath(new URL('..', import.meta.url))
 const shots = process.argv[2]
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm' }
+const types = {
+  html: 'text/html; charset=utf-8',
+  js: 'text/javascript',
+  css: 'text/css',
+  wasm: 'application/wasm',
+}
 
 const rules = []
 for (const line of readFileSync(`${root}dist/_headers`, 'utf8').split('\n')) {
   if (!line.trim() || line.startsWith('#')) continue
   if (!line.startsWith(' ')) rules.push({ path: line.trim(), headers: [] })
-  else rules.at(-1).headers.push([line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()])
+  else
+    rules
+      .at(-1)
+      .headers.push([line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()])
 }
 const matches = (rule, path) => (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule)
 
@@ -24,14 +32,21 @@ const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://x').pathname
   const file = `${root}dist${path.endsWith('/') ? `${path}index.html` : path}`
   if (path.includes('..') || path === '/_headers' || !existsSync(file)) return res.writeHead(404).end()
-  for (const rule of rules) if (matches(rule.path, path)) for (const [k, v] of rule.headers) res.setHeader(k, v)
+  for (const rule of rules)
+    if (matches(rule.path, path)) for (const [k, v] of rule.headers) res.setHeader(k, v)
   res.setHeader('Content-Type', types[file.split('.').pop()])
   res.end(readFileSync(file))
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const base = `http://127.0.0.1:${server.address().port}/blood-3d/`
-if (process.env.SERVE_ONLY) { console.log(base); await new Promise(() => {}) }
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+if (process.env.SERVE_ONLY) {
+  console.log(base)
+  await new Promise(() => {})
+}
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+})
 
 async function open(options = {}, init) {
   const context = await browser.newContext(options)
@@ -47,25 +62,42 @@ async function open(options = {}, init) {
 const shot = async (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png` })
 const pixels = (page) => page.locator('#scene').screenshot()
 
+if (process.env.FILM) {
+  try {
+    await (await import('./film.mjs')).film(browser, base, process.env.FILM)
+  } finally {
+    await browser.close()
+    server.close()
+  }
+  process.exit(0)
+}
 const results = {}
 try {
   const desktop = await open({ viewport: { width: 1280, height: 800 } })
   await desktop.page.locator('#fallback').waitFor({ state: 'hidden' })
   await desktop.page.waitForTimeout(500)
   await shot(desktop.page, 'day')
-  results.fps = await desktop.page.evaluate(() => new Promise((resolve) => {
-    let frames = 0
-    const start = performance.now()
-    const step = (now) => (now - start < 5000 ? (frames++, requestAnimationFrame(step)) : resolve(+(frames / ((now - start) / 1000)).toFixed(1)))
-    requestAnimationFrame(step)
-  }))
+  results.fps = await desktop.page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let frames = 0
+        const start = performance.now()
+        const step = (now) =>
+          now - start < 5000
+            ? (frames++, requestAnimationFrame(step))
+            : resolve(+(frames / ((now - start) / 1000)).toFixed(1))
+        requestAnimationFrame(step)
+      }),
+  )
   results.renderer = await desktop.page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl')
     const info = gl.getExtension('WEBGL_debug_renderer_info')
     return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
   })
   await desktop.page.locator('#day').click()
-  await desktop.page.waitForTimeout(3000)
+  await desktop.page.waitForFunction(() =>
+    document.querySelector('#phase').textContent.includes('NIGHT SWARM'),
+  )
   await shot(desktop.page, 'night')
   await desktop.page.locator('#motion').click()
   await desktop.page.waitForTimeout(500)
@@ -76,11 +108,20 @@ try {
   assert.ok(!before.equals(await pixels(desktop.page)), 'keyboard orbit changes the picture')
   await shot(desktop.page, 'orbit')
   assert.deepEqual(desktop.log.errors, [], 'no console or CSP errors')
-  assert.ok(desktop.log.requests.every((u) => u.startsWith(base) || u.startsWith('data:')), 'same-origin requests only')
+  assert.ok(
+    desktop.log.requests.every((u) => u.startsWith(base) || u.startsWith('data:')),
+    'same-origin requests only',
+  )
   assert.deepEqual(await desktop.context.cookies(), [])
   results.requests = desktop.log.requests.map((u) => new URL(u).pathname)
 
-  const mobile = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, reducedMotion: 'reduce' })
+  const mobile = await open({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+    reducedMotion: 'reduce',
+  })
   await mobile.page.locator('#fallback').waitFor({ state: 'hidden' })
   await mobile.page.waitForTimeout(500)
   assert.equal(await mobile.page.locator('#motion').textContent(), 'Play')
@@ -88,13 +129,27 @@ try {
   await mobile.page.waitForTimeout(800)
   assert.ok(still.equals(await pixels(mobile.page)), 'reduced motion keeps the scene still')
   await shot(mobile.page, 'mobile')
+  await mobile.page.selectOption('#count', '8192')
+  await mobile.page.selectOption('#search', '0')
+  await mobile.page.click('#world')
+  await mobile.page.waitForURL(/seed=/)
+  await mobile.page.waitForTimeout(500)
+  assert.ok(!still.equals(await pixels(mobile.page)), 'new seed changes terrain')
+  await mobile.page.click('#replay')
+  await mobile.page.waitForFunction(() => document.querySelector('#phase').textContent.includes('EROSION'))
+  await mobile.page.click('#motion')
+  assert.equal(await mobile.page.locator('#motion').textContent(), 'Play')
   assert.deepEqual(mobile.log.errors, [])
 
-  const noGl = await open({}, () => { HTMLCanvasElement.prototype.getContext = () => null })
+  const noGl = await open({}, () => {
+    HTMLCanvasElement.prototype.getContext = () => null
+  })
   assert.ok(await noGl.page.locator('#fallback').isVisible(), 'fallback without WebGL')
   assert.match(await noGl.page.locator('#fallback-text').textContent(), /could not start/)
 
-  const noWasm = await open({}, () => { WebAssembly.instantiate = () => Promise.reject(new Error('blocked')) })
+  const noWasm = await open({}, () => {
+    WebAssembly.instantiate = () => Promise.reject(new Error('blocked'))
+  })
   assert.match(await noWasm.page.locator('#fallback-text').textContent(), /could not start/)
 
   const noJs = await open({ javaScriptEnabled: false })

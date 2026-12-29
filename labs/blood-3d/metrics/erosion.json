@@ -1,0 +1,23 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "node": "v24.22.3",
+  "compiler": "Debian clang version 19.1.7 (3+b1)",
+  "count": 240000,
+  "seed": 42,
+  "equal": true,
+  "blood": {
+    "medianMs": 270.88,
+    "p95Ms": 870.75,
+    "dropsPerSecond": 886000
+  },
+  "clang": {
+    "medianMs": 280.992,
+    "p95Ms": 447.064,
+    "dropsPerSecond": 854116
+  },
+  "js": {
+    "medianMs": 213.785,
+    "p95Ms": 554.868,
+    "dropsPerSecond": 1122621
+  }
+}

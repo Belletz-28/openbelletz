@@ -1,0 +1,80 @@
+namespace blood3d
+
+// Radix-2 inverse transform, unnormalised (amplitudes in world units).
+// Complex numbers occupy x,y. Run on rows and columns of a 64x64 tile.
+pub fn inverse(mut a: Vec<V3>, base: u64, step: u64) {
+    let j: u64 = 0
+    for i in 1..64u64 {
+        let bit: u64 = 32
+        while j >= bit { j -= bit
+            bit /= 2 }
+        j += bit
+        if i < j {
+            let tmp: V3 = a[base+i*step]
+            a[base+i*step] = a[base+j*step]
+            a[base+j*step] = tmp
+        }
+    }
+    let half: u64 = 1
+    while half < 64 {
+        for k in 0..half {
+            let angle: f32 = 3.14159265 * k.to_f32() / half.to_f32()
+            let c: f32 = angle.cos()
+            let s: f32 = angle.sin()
+            let i: u64 = k
+            while i < 64 {
+                let p: u64 = base + i*step
+                let q: u64 = p + half*step
+                let u: V3 = a[p]
+                let v: V3 = a[q]
+                let w: V3 = v3(v.x*c-v.y*s, v.x*s+v.y*c, 0.0)
+                a[p] = u.add(w)
+                a[q] = u.sub(w)
+                i += 2*half
+            }
+        }
+        half *= 2
+    }
+}
+
+pub fn waves(t: f32) -> Vec<V3> {
+    let a: Vec<V3> = []
+    for i in 0..4096u32 {
+        let x: f32 = ((i+32)%64).to_f32()-32.0
+        let z: f32 = ((i/64+32)%64).to_f32()-32.0
+        let k: f32 = (x*x+z*z).sqrt()
+        let phase: f32 = noise(i, 982)*6.283185 - t*(5.14*k).sqrt()
+        let amp: f32 = 0.044 / (36.0 + k*k)
+        a.push(v3(phase.cos()*amp, phase.sin()*amp, 0.0))
+    }
+    for i in 0..64u64 { inverse(mut a, i*64, 1) }
+    for i in 0..64u64 { inverse(mut a, i, 64) }
+    a
+}
+
+@export("b3d_sea")
+pub fn b3d_sea(t: f32, level: f32, h: [f32], mut out: [f32]) -> u32 {
+    if h.len() < AREA || out.len() < 4225*9 { return 0 }
+    let a: Vec<V3> = waves(t)
+    for i in 0..4225u64 {
+        let x: u64 = i % 65
+        let z: u64 = i / 65
+        let p: u64 = z%64 * 64 + x%64
+        let y: f32 = a[p].x
+        let depth: f32 = level + y - h[(z*N+x)*6]
+        let n: V3 = v3(y-a[(p+1)%4096].x, 0.15, y-a[(p+64)%4096].x).normalize()
+        let c: V3 = v3(0.13,0.93,0.82).mix(v3(0.018,0.21,0.36),clamp32(depth,0.0,1.0))
+        c = c.mix(v3(0.91,1.0,0.94),clamp32(1.0-depth*9.0,0.0,1.0))
+        let w: u64 = i*9
+        out[w] = x.to_f32()*0.1875-6.0
+        out[w+1] = y+level
+        out[w+2] = z.to_f32()*0.1875-6.0
+        out[w+3] = n.x
+        out[w+4] = n.y
+        out[w+5] = n.z
+        out[w+6] = c.x
+        out[w+7] = c.y
+        out[w+8] = c.z
+    }
+    4225*9
+}

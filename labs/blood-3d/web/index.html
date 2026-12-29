@@ -1,34 +1,72 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, follow">
-<meta name="description" content="A low-poly island computed in Blood and compiled to WebAssembly.">
-<title>Blood 3D diorama — buildwithbelletz labs</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="__STYLE__">
-<script type="module" src="__SCRIPT__"></script>
-</head>
-<body data-wasm="__WASM__">
-<main>
-  <canvas id="scene" tabindex="0" aria-label="Low-poly island diorama. Arrow keys orbit, plus and minus zoom."></canvas>
-  <div id="fallback" role="status">
-    <p id="fallback-text">Loading the 3D scene… If this message stays, your browser cannot run it: it needs JavaScript, WebGL and WebAssembly.</p>
-  </div>
-  <header>
-    <h1>Blood 3D diorama</h1>
-    <p>Geometry, camera and water computed in <span translate="no">Blood</span>, compiled to WebAssembly.</p>
-  </header>
-  <div id="controls" hidden>
-    <button type="button" id="day" aria-pressed="false">Night</button>
-    <button type="button" id="motion" aria-pressed="false">Pause</button>
-  </div>
-</main>
-<footer>
-  <a href="__ARTICLE__">Journal article</a>
-  <a href="https://github.com/Belletz-28/openbelletz/tree/main/labs/blood-3d">Source code</a>
-  <span>Drag or arrows to orbit · wheel, pinch or +/− to zoom</span>
-</footer>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, follow" />
+    <meta
+      name="description"
+      content="A living island and up to 32,768 interacting agents simulated in Blood and WebAssembly."
+    />
+    <title>Vesper — Blood 3D · buildwithbelletz labs</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="__STYLE__" />
+    <script type="module" src="__SCRIPT__"></script>
+  </head>
+  <body data-wasm="__WASM__">
+    <main>
+      <canvas
+        id="scene"
+        tabindex="0"
+        aria-label="Procedural island diorama. Arrow keys orbit, plus and minus zoom."
+      ></canvas>
+      <div id="fallback" role="status">
+        <p id="fallback-text">
+          Loading the 3D scene… If this message stays, your browser cannot run it: it needs JavaScript, WebGL
+          and WebAssembly.
+        </p>
+      </div>
+      <header>
+        <div class="label"><b>✳</b> BELLETZ &nbsp; / &nbsp; LABS &nbsp; 02</div>
+        <h1>Vesper<span>.</span></h1>
+        <p>Island simulation in Blood → WASM</p>
+      </header>
+      <aside>
+        <div class="label">● &nbsp; LIVE PROFILER</div>
+        <pre id="stats"></pre>
+      </aside>
+      <div id="controls" hidden>
+        <div id="phase"></div>
+        <div class="row">
+          <button id="world">New seed</button>
+          <button id="replay">Replay</button>
+          <button id="day">Night</button>
+          <button id="motion">Pause</button>
+        </div>
+        <div class="row">
+          <label
+            >Agents
+            <select id="count">
+              <option value="1024">1,024</option>
+              <option value="8192">8,192</option>
+              <option value="16384">16,384</option>
+              <option value="32768">32,768</option>
+            </select></label
+          >
+          <label
+            >Search
+            <select id="search">
+              <option value="4">4 per cell</option>
+              <option value="0">All · slow</option>
+            </select></label
+          >
+        </div>
+      </div>
+    </main>
+    <footer>
+      <a href="__ARTICLE__">Journal ↗</a>
+      <a href="https://github.com/Belletz-28/openbelletz/pull/1">Source ↗</a>
+      <span>Drag or arrows to orbit · scroll, pinch or +/− to zoom</span>
+    </footer>
+  </body>
 </html>

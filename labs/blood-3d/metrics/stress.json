@@ -1,0 +1,63 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "node": "v24.22.3",
+  "seed": 42,
+  "land": {
+    "medianMs": 2.43,
+    "p95Ms": 5.081
+  },
+  "sea": {
+    "medianMs": 0.554,
+    "p95Ms": 1.177
+  },
+  "forest": {
+    "medianMs": 0.738,
+    "p95Ms": 2.178
+  },
+  "agents": {
+    "1024-exact": {
+      "medianMs": 0.487,
+      "p95Ms": 1.38,
+      "lastCandidateVisits": 16436
+    },
+    "8192-exact": {
+      "medianMs": 13.471,
+      "p95Ms": 57.977,
+      "lastCandidateVisits": 1007478
+    },
+    "16384-exact": {
+      "medianMs": 47.11,
+      "p95Ms": 146.525,
+      "lastCandidateVisits": 4046216
+    },
+    "32768-exact": {
+      "medianMs": 233.507,
+      "p95Ms": 579.943,
+      "lastCandidateVisits": 16197004
+    },
+    "1024-capped": {
+      "medianMs": 0.231,
+      "p95Ms": 0.688,
+      "lastCandidateVisits": 12815,
+      "rmsHorizontalDrift": 0.00187
+    },
+    "8192-capped": {
+      "medianMs": 8.386,
+      "p95Ms": 21.013,
+      "lastCandidateVisits": 253987,
+      "rmsHorizontalDrift": 0.01441
+    },
+    "16384-capped": {
+      "medianMs": 20.048,
+      "p95Ms": 38.872,
+      "lastCandidateVisits": 538113,
+      "rmsHorizontalDrift": 0.01775
+    },
+    "32768-capped": {
+      "medianMs": 20.524,
+      "p95Ms": 36.545,
+      "lastCandidateVisits": 1094099,
+      "rmsHorizontalDrift": 0.01883
+    }
+  }
+}

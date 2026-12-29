@@ -59,3 +59,12 @@ For a small, pure, single-threaded numeric module, the skill was enough for a fi
 show the same for code using ownership-heavy data structures, services, failures or packages: the module
 uses `Vec<f32>`, a `Copy` struct, three `@export` functions and no dependencies. The syntax is close to Rust,
 which probably helped.
+
+## Vesper (v2)
+
+Attempts 11 onward use the same Blood release with Debian Clang and wasm-ld 19.1.7.
+The Linux release archive was extracted locally. The pre-existing v1 sources and
+examples provided the syntax reference for v2. Attempt 13 failed when the sandbox
+blocked Node spawning the compiler. Repeating the build outside that sandbox worked.
+The subsequent compiler runs are in the raw log. There were no Blood diagnostic
+failures to evaluate. The C reference needed the versioned wasm-ld-19 executable on PATH.

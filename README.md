@@ -6,18 +6,19 @@ The main site repository stays private for operational reasons. Everything that 
 
 ## Structure
 
+- [`labs/blood-3d/`](labs/blood-3d/) — Vesper, a procedural island and swarm stress test in Blood compiled to WebAssembly.
 - [`labs/journal-scout/`](labs/journal-scout/) — Standalone local pipeline (`collect → redact → extract → draft`) that turns a day of git commits into structured, post-checked Markdown drafts using `llama.cpp`.
 - [`templates/indexnow/`](templates/indexnow/) — Standalone IndexNow submission script handling shallow build clones (`HEAD~1` fetch with sitemap fallback).
 
 ## Verification
 
-All scripts and tests have zero runtime dependencies and run directly with [Bun](https://bun.sh/):
+The TypeScript scripts and tests have zero runtime dependencies and run directly with [Bun](https://bun.sh/):
 
 ```sh
 bun test
 ```
 
-CI runs `bun test` on every push and pull request to `main`.
+The Blood lab has a [separate toolchain](labs/blood-3d/#build). CI runs `bun test` on every push and pull request to `main`.
 
 ## Principles
 
