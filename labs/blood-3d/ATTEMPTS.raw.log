@@ -82,3 +82,27 @@ ok listed=0 picked=3 executed=1 passed=3 failed=0 skipped=0 refused=0 cached=2
 === attempt 25 | exit 0 | 299 ms | node tools/build.mjs
 ok: built blood3d -> dist-wasm/blood3d.wasm
 {"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":30,"sizes":{"css":{"raw":2410,"gzip":999},"js":{"raw":14398,"gzip":5307},"wasm":{"raw":31119,"gzip":12440},"html":{"raw":2563,"gzip":1105}},"total":{"raw":50490,"gzip":19851}}
+=== attempt 26 | exit 0 | 4804 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":4527,"sizes":{"css":{"raw":2410,"gzip":999},"js":{"raw":14398,"gzip":5307},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":2563,"gzip":1105}},"total":{"raw":51512,"gzip":20366}}
+=== attempt 27 | exit 0 | 197 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":15,"sizes":{"css":{"raw":2730,"gzip":1118},"js":{"raw":18119,"gzip":6896},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":2615,"gzip":1119}},"total":{"raw":55605,"gzip":22088}}
+=== attempt 28 | exit 0 | 586 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":55,"sizes":{"css":{"raw":2730,"gzip":1118},"js":{"raw":18572,"gzip":7088},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":2615,"gzip":1118}},"total":{"raw":56058,"gzip":22279}}
+=== attempt 29 | exit 0 | 616 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":67,"sizes":{"css":{"raw":2730,"gzip":1118},"js":{"raw":18605,"gzip":7114},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":2615,"gzip":1119}},"total":{"raw":56091,"gzip":22306}}
+=== attempt 30 | exit 0 | 12154 ms | blood test
+ok listed=0 picked=3 executed=1 passed=3 failed=0 skipped=0 refused=0 cached=2
+=== attempt 31 | exit 0 | 5625 ms | blood lint
+ok: 0 lint findings
+=== attempt 32 | exit 0 | 79 ms | blood check
+ok: check
+=== attempt 33 | exit 0 | 201 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":17,"sizes":{"css":{"raw":5779,"gzip":1924},"js":{"raw":25088,"gzip":9483},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":3076,"gzip":1277}},"total":{"raw":66084,"gzip":25639}}
+=== attempt 34 | exit 0 | 441 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":56,"sizes":{"css":{"raw":5862,"gzip":1950},"js":{"raw":25725,"gzip":9683},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":3064,"gzip":1274}},"total":{"raw":66792,"gzip":25862}}

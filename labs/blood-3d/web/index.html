@@ -13,12 +13,13 @@
     <link rel="stylesheet" href="__STYLE__" />
     <script type="module" src="__SCRIPT__"></script>
   </head>
-  <body data-wasm="__WASM__">
+  <body data-report="" data-wasm="__WASM__">
     <main>
+      <canvas id="sky" aria-hidden="true"></canvas>
       <canvas
         id="scene"
         tabindex="0"
-        aria-label="Procedural island diorama. Arrow keys orbit, plus and minus zoom."
+        aria-label="Alpine lake at dusk. Arrow keys orbit, plus and minus zoom."
       ></canvas>
       <div id="fallback" role="status">
         <p id="fallback-text">
@@ -29,11 +30,12 @@
       <header>
         <div class="label"><b>✳</b> BELLETZ &nbsp; / &nbsp; LABS &nbsp; 02</div>
         <h1>Vesper<span>.</span></h1>
-        <p>Island simulation in Blood → WASM</p>
+        <p>Alpine simulation in Blood → WASM</p>
       </header>
       <aside>
         <div class="label">● &nbsp; LIVE PROFILER</div>
         <pre id="stats"></pre>
+        <button id="bench" aria-haspopup="dialog">Benchmarks</button>
       </aside>
       <div id="controls" hidden>
         <div id="phase"></div>
@@ -63,9 +65,19 @@
         </div>
       </div>
     </main>
+    <dialog id="report" aria-labelledby="reportTitle">
+      <div class="reportHead">
+        <div>
+          <div class="label">VESPER &nbsp; / &nbsp; LABS 02</div>
+          <h2 id="reportTitle">Benchmarks</h2>
+        </div>
+        <form method="dialog"><button autofocus>Close ×</button></form>
+      </div>
+      <div id="results" aria-live="polite"></div>
+    </dialog>
     <footer>
-      <a href="__ARTICLE__">Journal ↗</a>
-      <a href="https://github.com/Belletz-28/openbelletz/pull/1">Source ↗</a>
+      <a href="__ARTICLE__">Journal</a>
+      <a href="https://github.com/Belletz-28/openbelletz/pull/1">Source</a>
       <span>Drag or arrows to orbit · scroll, pinch or +/− to zoom</span>
     </footer>
   </body>

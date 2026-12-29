@@ -25,8 +25,13 @@ const run = (fn, n = 60) => {
     fn(i + 5)
     if (i >= 0) times.push(performance.now() - start)
   }
-  times.sort((a, b) => a - b)
-  return { medianMs: +times[n >> 1].toFixed(3), p95Ms: +times[Math.ceil(n * 0.95) - 1].toFixed(3) }
+  const sorted = times.toSorted((a, b) => a - b)
+  const middle = (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2
+  return {
+    medianMs: +middle.toFixed(3),
+    p95Ms: +sorted[Math.ceil(n * 0.95) - 1].toFixed(3),
+    samplesMs: times.map((ms) => +ms.toFixed(6)),
+  }
 }
 const report = { cpu: cpus()[0].model, node: process.version, seed: 42 }
 const rain = () => e.b3d_rain(0, 240000, ...field)
@@ -48,17 +53,31 @@ for (const budget of [0, 4])
     const step = (i, dt) => e.b3d_swarm(42, i / 60, dt, count, budget, ...field, ...swarm)
     step(0, -1)
     let checks
+    const visits = []
     const stats = run((i) => {
       checks = step(i, 1 / 60)
+      if (i >= 5) visits.push(checks)
     })
     assert.ok(checks >= count && checks < count * count)
     const snapshot = view(swarm).slice(0, count * 9)
     assert.ok(snapshot.every(Number.isFinite))
+    // Check direction and terrain clearance after integration, outside the timed loop.
+    const spin = [0, 0, 0]
+    for (let i = 0; i < count; i++) {
+      const p = i * 9
+      const x = snapshot[p],
+        z = snapshot[p + 2]
+      spin[i % 3] += x * snapshot[p + 4] - z * snapshot[p + 3]
+      const coord = (v) => Math.max(0, Math.min(384, Math.trunc(Math.fround(v * 32 + 192))))
+      const floor = Math.max(0, eroded[coord(z) * 385 + coord(x)])
+      assert.ok(snapshot[p + 1] >= floor + 0.17999, 'swarm clears the sampled terrain')
+    }
+    assert.ok(spin[0] > 0 && spin[1] < 0 && spin[2] > 0, 'middle stream counter-rotates')
     step(0, -1)
     for (let i = 0; i < 65; i++) step(i, 1 / 60)
     assert.deepEqual(view(swarm).subarray(0, count * 9), snapshot)
     const key = count + (budget ? '-capped' : '-exact')
-    report.agents[key] = { ...stats, lastCandidateVisits: checks }
+    report.agents[key] = { ...stats, lastCandidateVisits: checks, visits }
     if (!budget) reference.set(count, snapshot)
     else {
       assert.ok(checks <= 36 * count)
@@ -70,5 +89,5 @@ for (const budget of [0, 4])
       report.agents[key].rmsHorizontalDrift = +Math.sqrt(squared / count).toFixed(5)
     }
   }
-console.log(report)
+console.log('Swarm replay, finite state, visit bounds, terrain mass and batching verified')
 writeFileSync('metrics/stress.json', JSON.stringify(report, null, 2) + '\n')

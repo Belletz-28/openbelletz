@@ -1,3 +1,4 @@
+import { publishReport } from "./report.mjs"
 // Build the static site into dist/. Needs the pinned `blood` and wasm-ld on PATH.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -44,3 +45,4 @@ const report = { blood: version, buildMs, sizes, total }
 mkdirSync(`${root}metrics`, { recursive: true })
 writeFileSync(`${root}metrics/build.json`, JSON.stringify(report, null, 2) + '\n')
 console.log(JSON.stringify(report))
+publishReport()

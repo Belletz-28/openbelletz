@@ -1,7 +1,9 @@
+import { measurements } from './report.mjs'
 // Downloadable single-file preview. Deployment still uses the hashed dist/ assets.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const html = readFileSync('web/index.html', 'utf8')
+  .replace('data-report=""', () => 'data-report="' + encodeURIComponent(JSON.stringify(measurements())) + '"')
   .replace(
     '<link rel="stylesheet" href="__STYLE__" />',
     () => '<style>' + readFileSync('web/style.css', 'utf8') + '</style>',

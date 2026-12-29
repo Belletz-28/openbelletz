@@ -1,26 +1,26 @@
 {
   "blood": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
-  "buildMs": 30,
+  "buildMs": 56,
   "sizes": {
     "css": {
-      "raw": 2410,
-      "gzip": 999
+      "raw": 5862,
+      "gzip": 1950
     },
     "js": {
-      "raw": 14398,
-      "gzip": 5307
+      "raw": 25725,
+      "gzip": 9683
     },
     "wasm": {
-      "raw": 31119,
-      "gzip": 12440
+      "raw": 32141,
+      "gzip": 12955
     },
     "html": {
-      "raw": 2563,
-      "gzip": 1105
+      "raw": 3064,
+      "gzip": 1274
     }
   },
   "total": {
-    "raw": 50490,
-    "gzip": 19851
+    "raw": 66792,
+    "gzip": 25862
   }
 }

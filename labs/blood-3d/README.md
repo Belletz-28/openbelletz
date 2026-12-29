@@ -1,33 +1,55 @@
 # Vesper · Blood 3D
 
-How many neighbours can a firefly afford? Grow an island, then compare two search
+Follow three streams of light over an alpine lake, then compare two search
 strategies on the same swarm. Start with **Replay** to watch the landscape form.
 Use **New seed** to change it, or open `/blood-3d/?seed=42` to reproduce the terrain.
 
-[![Night swarm over the mountain](assets/vesper.jpg)](assets/vesper.mp4)
+[![Three counter-flowing streams above the lake](assets/vesper.jpg)](assets/vesper.mp4)
 
 [16-second film](assets/vesper.mp4) · [Experiment notes and X draft](STORY.md) · [Original plan](PLAN.md)
+
+## Benchmarks
+
+Open **Benchmarks** below the live profiler on desktop or mobile. The simulation pauses
+while the dialog is open. Switch the chart between median step time, p95 and last-step
+candidate visits. The tables include horizontal drift, droplet throughput, scene kernels,
+software rendering, build time and transfer sizes. **Download all measurements** saves a
+JSON snapshot with individual timings, per-step visits, tool versions and browser checks.
+The first five steps of each 65-step run are warm-ups. Median averages the middle pair
+for even samples. P95 uses nearest rank.
+
+The site loads `benchmarks.json` on demand. The single-file export embeds the same data.
+The build collects checked-in measurements. Run the scripts below sequentially to refresh
+them on another host. The browser check republishes the combined report after testing.
+The original cloud host had a quota of two CPUs. The recordings concern a single seed
+and hardware configuration.
 
 ## What's running
 
 [Blood 0.0.26](https://github.com/anomalyco/blood) compiles to a single
 `wasm32-unknown-unknown` module with zero imports. It runs on one CPU thread.
 JavaScript owns input, timing, buffer allocation, grid indices and WebGL commands.
+A seeded Canvas 2D backdrop provides the star field, distant ridges and sky reflection.
+WebGL mirrors the terrain below the lake surface and adds fine strata in world space.
 GLSL shades surfaces and composites additive point sprites. No external assets or
 third-party requests are needed by the site. Blood is pre-alpha. No cryptography
 or TLS implementation from Blood is used here.
 
-- **Terrain** uses seven octaves of ridged noise on a 385² grid. Each of 240,000
+- **Terrain** combines three asymmetric peaks, warped ridges and seven octaves
+  of noise on a 385² grid. Each of 240,000
   droplets follows the steepest of four neighbours for up to 48 steps, moving
   sediment and depositing its remaining load. The second plane counts flow.
   A horizon sweep approximates shadows along one axis. Local curvature darkens
   creases. The mesh samples every second point, or every fourth on small screens.
-- **Ocean** evaluates a dispersive spectrum and two passes of scalar radix-2
+- **Lake** evaluates a dispersive spectrum and two passes of scalar radix-2
   inverse FFTs over 64² complex samples. The real component displaces the
   surface. Shallows and foam use depth. This simplified model omits wave breaking.
 - **Forest** filters seeded candidates by slope, flow and elevation.
 - **Swarm** uses a 64² linked grid. Agents steer in the horizontal plane with
-  separation, alignment, cohesion and a rotating field. Altitude follows terrain.
+  separation, alignment and cohesion. Three streams follow different travelling
+  waves in radius and height. The middle stream rotates against its neighbours.
+  Each agent checks the terrain below it. The shader projects horizontal velocity
+  to orient its short luminous streak.
   Each step reads a common state and stages velocities before integration.
   Search **All** walks nine buckets and tests the radius of every candidate.
   **4 per cell** visits up to four entries per bucket in insertion order, including
@@ -66,7 +88,7 @@ to append a compiler command to the [attempt log](ATTEMPTS.md).
 
 The film uses seed 42, 8,192 agents, capped search and a fixed 1/24 s step.
 It was rendered offline with a moving camera and titles. It makes no claim
-about real-time frame rate. The poster is frame 318.
+about real-time frame rate. The poster is frame 267.
 
 ```sh
 FILM=dist-wasm/frames node tools/browser-check.mjs

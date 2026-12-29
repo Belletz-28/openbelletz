@@ -68,3 +68,10 @@ examples provided the syntax reference for v2. Attempt 13 failed when the sandbo
 blocked Node spawning the compiler. Repeating the build outside that sandbox worked.
 The subsequent compiler runs are in the raw log. There were no Blood diagnostic
 failures to evaluate. The C reference needed the versioned wasm-ld-19 executable on PATH.
+
+## Alpine lake
+
+Attempts 26 onward cover the new mountain generator, counter-rotating streams
+and browser host. The original CLI versions still apply. The test runner cached
+two native tests on attempt 30. The separate Node checks exercise the compiled
+WebAssembly directly, including trajectory replay and terrain clearance.

@@ -82,12 +82,14 @@ const report = {
   equal: true,
 }
 for (const [name, a] of Object.entries(samples)) {
+  const samplesMs = a.map((ms) => +ms.toFixed(6))
   a.sort((x, y) => x - y)
   report[name] = {
+    samplesMs,
     medianMs: +a[10].toFixed(3),
     p95Ms: +a[19].toFixed(3),
     dropsPerSecond: Math.round((count * 1000) / a[10]),
   }
 }
-console.log(report)
+console.log('All 24 rounds matched')
 writeFileSync('metrics/erosion.json', JSON.stringify(report, null, 2) + '\n')

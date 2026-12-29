@@ -18,13 +18,14 @@ pub fn b3d_swarm(seed: u32, t: f32, dt: f32, count: u32, budget: u32, h: [f32], 
         let p: u64 = i*9
         if dt < 0.0 {
             let angle: f32 = noise(i.to_u32(),seed)*6.283185
-            let r: f32 = 1.4+noise(i.to_u32(),22)*4.0
+            let lane: f32 = (i%3).to_f32()
+            let r: f32 = 2.4+lane*0.96+noise(i.to_u32(),22)*0.58
             a[p] = angle.cos()*r
-            a[p+1] = 2.0+noise(i.to_u32(),21)
+            a[p+1] = 0.0
             a[p+2] = angle.sin()*r
             a[p+3] = -angle.sin()
             a[p+4] = angle.cos()
-            a[p+5] = noise(i.to_u32(),78)
+            a[p+5] = (lane+noise(i.to_u32(),78)*0.99)/3.0
         }
         let cell: u64 = heads+bucket(a[p],a[p+2])
         a[p+6] = a[cell]
@@ -61,11 +62,16 @@ pub fn b3d_swarm(seed: u32, t: f32, dt: f32, count: u32, budget: u32, h: [f32], 
             }
         }
         let r: f32 = (x*x+z*z+0.01).sqrt()
-        let pull: f32 = 3.3+1.25*(x*0.9+z*0.6+t*0.7).sin()-r
-        let speed: f32 = 0.75+a[p+5]*0.55
+        // Counter-rotating streams. A travelling wave bends their orbits.
+        let lane: f32 = (i%3).to_f32()
+        let phase: f32 = a[p+5]*3.0-lane
+        let bend: f32 = (x*0.94+z*0.56+t*0.85+lane*2.1).sin()
+        let pull: f32 = (2.45+lane*0.93+phase*0.55+0.57*bend-r)*1.55
+        let direction: f32 = if i%3 == 1 { -1.0 } else { 1.0 }
+        let speed: f32 = direction*(1.13+phase*0.63+0.27*bend)
         let k: f32 = clamp32(dt*3.0,0.0,1.0)
-        a[p+7] = a[p+3]*(1.0-k)+k*((x*pull-z*speed)/r+sx/weight)
-        a[p+8] = a[p+4]*(1.0-k)+k*((z*pull+x*speed)/r+sz/weight)
+        a[p+7] = a[p+3]*(1.0-k)+k*((x*pull-z*speed)/r+0.42*sx/weight)
+        a[p+8] = a[p+4]*(1.0-k)+k*((z*pull+x*speed)/r+0.42*sz/weight)
     }
     let step: f32 = clamp32(dt,0.0,0.05)
     for i in 0..n {
@@ -77,8 +83,15 @@ pub fn b3d_swarm(seed: u32, t: f32, dt: f32, count: u32, budget: u32, h: [f32], 
         let x: u64 = clamp32(a[p]*32.0+192.0,0.0,384.0).to_u64()
         let z: u64 = clamp32(a[p+2]*32.0+192.0,0.0,384.0).to_u64()
         let floor: f32 = clamp32(h[z*N+x],0.0,6.0)+0.18
-        let y: f32 = floor+a[p+5]*0.64+0.33*(t*1.6+a[p]*1.3+a[p+5]*11.0).sin()
-        a[p+1] = clamp32(a[p+1]+(y-a[p+1])*step*4.0,floor,8.0)
+        let lane: f32 = (i%3).to_f32()
+        let phase: f32 = a[p+5]*3.0-lane
+        let lift: f32 = (a[p]*0.86 + a[p+2]*0.54 + lane*2.09 - t*0.96).sin()
+        let arc: f32 = 2.1-lane*0.56+(0.89-lane*0.14)*lift
+        let bob: f32 = (t*2.0+phase*31.0+a[p]).sin()*0.10
+        let y: f32 = arc+0.38*(phase-0.5)+bob
+        if y < floor { y = floor+phase*0.29 }
+        if dt < 0.0 { a[p+1] = y }
+        a[p+1] = clamp32(a[p+1]+(y-a[p+1])*step*5.0,floor,8.0)
     }
     checks
 }

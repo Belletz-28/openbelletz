@@ -1,5 +1,6 @@
 // Serve dist/ with the headers from dist/_headers and check the demo in Chromium.
 // Needs Playwright. Usage: node tools/browser-check.mjs [screenshot-dir]
+import { publishReport } from './report.mjs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -15,6 +16,7 @@ const types = {
   js: 'text/javascript',
   css: 'text/css',
   wasm: 'application/wasm',
+  json: 'application/json',
 }
 
 const rules = []
@@ -45,7 +47,12 @@ if (process.env.SERVE_ONLY) {
 }
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: [
+    '--disable-accelerated-2d-canvas',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+  ],
 })
 
 async function open(options = {}, init) {
@@ -71,6 +78,7 @@ if (process.env.FILM) {
   }
   process.exit(0)
 }
+publishReport()
 const results = {}
 try {
   const desktop = await open({ viewport: { width: 1280, height: 800 } })
@@ -107,6 +115,19 @@ try {
   await desktop.page.waitForTimeout(500)
   assert.ok(!before.equals(await pixels(desktop.page)), 'keyboard orbit changes the picture')
   await shot(desktop.page, 'orbit')
+  await desktop.page.click('#bench')
+  await desktop.page.waitForSelector('#results table')
+  await shot(desktop.page, 'metrics')
+  const measured = JSON.parse(readFileSync(root + 'metrics/stress.json', 'utf8'))
+  for (const key of ['p95Ms', 'lastCandidateVisits', 'medianMs']) {
+    await desktop.page.selectOption('#report select', key)
+    const actual = await desktop.page
+      .locator('meter')
+      .last()
+      .evaluate((bar) => bar.value)
+    assert.equal(actual, measured.agents['32768-capped'][key])
+  }
+  await desktop.page.click('#report button')
   assert.deepEqual(desktop.log.errors, [], 'no console or CSP errors')
   assert.ok(
     desktop.log.requests.every((u) => u.startsWith(base) || u.startsWith('data:')),
@@ -129,6 +150,18 @@ try {
   await mobile.page.waitForTimeout(800)
   assert.ok(still.equals(await pixels(mobile.page)), 'reduced motion keeps the scene still')
   await shot(mobile.page, 'mobile')
+  await mobile.page.click('#bench')
+  await mobile.page.waitForSelector('#results table')
+  assert.equal(await mobile.page.locator('#results table').count(), 4)
+  assert.equal(await mobile.page.locator('#results table').first().locator('tbody tr').count(), 8)
+  await shot(mobile.page, 'metrics-mobile')
+  const download = mobile.page.waitForEvent('download')
+  await mobile.page.click('#results a')
+  const path = await (await download).path()
+  for (const [key, value] of Object.entries(JSON.parse(readFileSync(path, 'utf8')))) {
+    assert.deepEqual(value, JSON.parse(readFileSync(root + 'metrics/' + key + '.json', 'utf8')))
+  }
+  await mobile.page.keyboard.press('Escape')
   await mobile.page.selectOption('#count', '8192')
   await mobile.page.selectOption('#search', '0')
   await mobile.page.click('#world')
@@ -156,6 +189,7 @@ try {
   assert.ok(await noJs.page.locator('#fallback').isVisible(), 'fallback without JavaScript')
   results.passed = true
   writeFileSync(`${root}metrics/browser.json`, JSON.stringify(results, null, 2) + '\n')
+  publishReport()
   console.log(JSON.stringify(results, null, 2))
 } finally {
   await browser.close()

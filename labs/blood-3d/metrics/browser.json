@@ -1,11 +1,12 @@
 {
-  "fps": 2.5,
+  "fps": 1,
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "requests": [
     "/blood-3d/",
-    "/blood-3d/assets/style.b8bb67798f.css",
-    "/blood-3d/assets/main.061cfd110c.js",
-    "/blood-3d/assets/blood3d.693061e31d.wasm"
+    "/blood-3d/assets/style.54eabf688e.css",
+    "/blood-3d/assets/main.5cf45225e7.js",
+    "/blood-3d/assets/blood3d.92ebf866dc.wasm",
+    "/blood-3d/benchmarks.json"
   ],
   "passed": true
 }

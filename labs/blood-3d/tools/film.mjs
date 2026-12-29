@@ -12,7 +12,7 @@ export async function film(browser, base, dir) {
     const canvas = document.createElement('canvas')
     canvas.width = 1280
     canvas.height = 720
-    const ctx = canvas.getContext('2d', { alpha: false })
+    const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })
     const bg = ctx.createRadialGradient(640, 350, 10, 640, 350, 680)
     bg.addColorStop(0, '#28495a')
     bg.addColorStop(0.58, '#101e30')
@@ -22,6 +22,7 @@ export async function film(browser, base, dir) {
       window.captureFrame(t)
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, 1280, 720)
+      ctx.drawImage(document.querySelector('#sky'), 0, 0)
       ctx.drawImage(document.querySelector('#scene'), 0, 0)
       ctx.fillStyle = '#a5f5df'
       ctx.font = '18px monospace'
