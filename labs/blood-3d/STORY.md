@@ -113,7 +113,7 @@ ecosystem would deserve a different toolchain evaluation.
 
 ## What the camera hides
 
-The initial page weighs 178,742 bytes when the seven files are gzipped separately at level 9, including
+The initial page weighs 178,748 bytes when the seven files are gzipped separately at level 9, including
 12,955 bytes of compressed WASM. Open **Benchmarks** for the separate
 report and the JSON download. The CPU measurements ran under Node v24.22.3
 on an AMD EPYC 9V74 cloud host with a two-CPU quota.
@@ -147,4 +147,4 @@ Why Blood? Explicit mutation, declared failures and reviewable host access. Thre
 One 12.7 KiB gzipped WASM in Node and the browser. JS won erosion. The search algorithm drove the 13.6× gain.
 
 Offline clip
-https://github.com/Belletz-28/openbelletz/pull/1
+https://labs.buildwithbelletz.com/blood-3d/
