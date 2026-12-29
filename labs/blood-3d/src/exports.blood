@@ -1,0 +1,23 @@
+namespace blood3d
+
+/// Copy `src` into the host buffer; returns the floats written, 0 if it does not fit.
+fn copy_out(src: Vec<f32>, mut out: [f32]) -> u32 {
+    if src.len() > out.len() { return 0 }
+    for i in 0..src.len() { out[i] = src[i] }
+    src.len().to_u32()
+}
+
+@export("b3d_static")
+pub fn b3d_static(mut out: [f32]) -> u32 {
+    copy_out(static_mesh(), mut out)
+}
+
+@export("b3d_water")
+pub fn b3d_water(t: f32, mut out: [f32]) -> u32 {
+    copy_out(water_mesh(t), mut out)
+}
+
+@export("b3d_frame")
+pub fn b3d_frame(yaw: f32, pitch: f32, dist: f32, aspect: f32, day: f32, mut out: [f32]) -> u32 {
+    copy_out(frame_uniforms(yaw, pitch, dist, aspect, day), mut out)
+}

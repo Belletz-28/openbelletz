@@ -1,0 +1,191 @@
+namespace blood3d
+
+// Vertex layout: position, normal, colour (9 f32).
+pub const STRIDE: u64 = 9
+const GRID: u32 = 22
+const HALF: f32 = 6.0
+const BASE_Y: f32 = -1.6
+
+fn push_v3(mut out: Vec<f32>, v: V3) {
+    out.push(v.x)
+    out.push(v.y)
+    out.push(v.z)
+}
+
+/// Flat-shaded triangle, counter-clockwise seen from the lit side.
+fn tri(mut out: Vec<f32>, a: V3, b: V3, c: V3, color: V3) {
+    let n: V3 = b.sub(a).cross(c.sub(a)).normalize()
+    push_v3(mut out, a)
+    push_v3(mut out, n)
+    push_v3(mut out, color)
+    push_v3(mut out, b)
+    push_v3(mut out, n)
+    push_v3(mut out, color)
+    push_v3(mut out, c)
+    push_v3(mut out, n)
+    push_v3(mut out, color)
+}
+
+fn quad(mut out: Vec<f32>, a: V3, b: V3, c: V3, d: V3, color: V3) {
+    tri(mut out, a, b, c, color)
+    tri(mut out, a, c, d, color)
+}
+
+/// Island height: low hills, a pond near one side.
+pub fn height(x: f32, z: f32) -> f32 {
+    let hills: f32 = (x * 0.7).sin() * (z * 0.55).cos() * 0.55 + ((x + z) * 0.33).sin() * 0.35 + 0.65
+    let dx: f32 = x - 1.6
+    let dz: f32 = z - 1.4
+    let d: f32 = (dx * dx + dz * dz).sqrt()
+    if d < 3.2 {
+        let k: f32 = d / 3.2
+        -0.7 + (hills + 0.7) * k * k
+    } else {
+        hills
+    }
+}
+
+fn grid_point(i: u32, j: u32) -> V3 {
+    let step: f32 = 2.0 * HALF / GRID.to_f32()
+    let x: f32 = i.to_f32() * step - HALF
+    let z: f32 = j.to_f32() * step - HALF
+    if i == 0 || j == 0 || i == GRID || j == GRID {
+        v3(x, height(x, z), z)
+    } else {
+        let jx: f32 = (noise(i, j) - 0.5) * step * 0.45
+        let jz: f32 = (noise(j + 91, i) - 0.5) * step * 0.45
+        v3(x + jx, height(x + jx, z + jz), z + jz)
+    }
+}
+
+fn ground_color(y: f32, shade: f32) -> V3 {
+    let c: V3 = if y < -0.05 {
+        v3(0.76, 0.66, 0.45)
+    } else if y < 0.85 {
+        v3(0.36, 0.62, 0.30)
+    } else {
+        v3(0.50, 0.68, 0.34)
+    }
+    c.scale(0.92 + shade * 0.16)
+}
+
+fn terrain(mut out: Vec<f32>) {
+    for i in 0..GRID {
+        for j in 0..GRID {
+            let a: V3 = grid_point(i, j)
+            let b: V3 = grid_point(i, j + 1)
+            let c: V3 = grid_point(i + 1, j + 1)
+            let d: V3 = grid_point(i + 1, j)
+            tri(mut out, a, b, c, ground_color((a.y + b.y + c.y) / 3.0, noise(i, j + 7)))
+            tri(mut out, a, c, d, ground_color((a.y + c.y + d.y) / 3.0, noise(i + 5, j)))
+        }
+    }
+}
+
+fn wall(mut out: Vec<f32>, a: V3, b: V3) {
+    let color: V3 = v3(0.42, 0.30, 0.22)
+    quad(mut out, a, b, v3(b.x, BASE_Y, b.z), v3(a.x, BASE_Y, a.z), color)
+}
+
+fn walls(mut out: Vec<f32>) {
+    for i in 0..GRID {
+        wall(mut out, grid_point(i, 0), grid_point(i + 1, 0))
+        wall(mut out, grid_point(i + 1, GRID), grid_point(i, GRID))
+        wall(mut out, grid_point(0, i + 1), grid_point(0, i))
+        wall(mut out, grid_point(GRID, i), grid_point(GRID, i + 1))
+    }
+}
+
+/// Six-sided cone with its apex above the base centre.
+fn cone(mut out: Vec<f32>, base: V3, radius: f32, h: f32, color: V3) {
+    let top: V3 = base.add(v3(0.0, h, 0.0))
+    for k in 0..6u32 {
+        let a0: f32 = k.to_f32() * 1.0471976
+        let a1: f32 = (k + 1).to_f32() * 1.0471976
+        let p0: V3 = base.add(v3(a0.cos() * radius, 0.0, a0.sin() * radius))
+        let p1: V3 = base.add(v3(a1.cos() * radius, 0.0, a1.sin() * radius))
+        tri(mut out, p1, p0, top, color)
+        tri(mut out, p0, p1, base, color.scale(0.7))
+    }
+}
+
+fn tree(mut out: Vec<f32>, at: V3, s: f32) {
+    let trunk: V3 = v3(0.45, 0.30, 0.18)
+    let leaf: V3 = v3(0.16, 0.44, 0.27)
+    cone(mut out, at.add(v3(0.0, -0.1, 0.0)), 0.13 * s, 0.9 * s, trunk)
+    cone(mut out, at.add(v3(0.0, 0.3 * s, 0.0)), 0.55 * s, 0.8 * s, leaf)
+    cone(mut out, at.add(v3(0.0, 0.7 * s, 0.0)), 0.42 * s, 0.75 * s, leaf.scale(1.15))
+}
+
+/// Irregular octahedron.
+fn rock(mut out: Vec<f32>, at: V3, r: f32, seed: u32) {
+    let grey: V3 = v3(0.55, 0.55, 0.58).scale(0.85 + noise(seed, 3) * 0.3)
+    let top: V3 = at.add(v3(0.0, r * (0.6 + noise(seed, 1) * 0.4), 0.0))
+    let bottom: V3 = at.add(v3(0.0, -r * 0.5, 0.0))
+    let e: V3 = at.add(v3(r * (0.8 + noise(seed, 4) * 0.5), 0.0, 0.0))
+    let s: V3 = at.add(v3(0.0, 0.0, r * (0.8 + noise(seed, 5) * 0.5)))
+    let w: V3 = at.add(v3(-r * (0.8 + noise(seed, 6) * 0.5), 0.0, 0.0))
+    let n: V3 = at.add(v3(0.0, 0.0, -r * (0.8 + noise(seed, 7) * 0.5)))
+    tri(mut out, e, top, s, grey)
+    tri(mut out, s, top, w, grey)
+    tri(mut out, w, top, n, grey)
+    tri(mut out, n, top, e, grey)
+    tri(mut out, e, s, bottom, grey)
+    tri(mut out, s, w, bottom, grey)
+    tri(mut out, w, n, bottom, grey)
+    tri(mut out, n, e, bottom, grey)
+}
+
+fn props(mut out: Vec<f32>) {
+    for k in 0..60u32 {
+        let x: f32 = noise(k, 11) * 10.8 - 5.4
+        let z: f32 = noise(k, 29) * 10.8 - 5.4
+        let y: f32 = height(x, z)
+        if y > 0.15 {
+            if k % 4 == 0 {
+                rock(mut out, v3(x, y, z), 0.18 + noise(k, 41) * 0.3, k)
+            } else {
+                tree(mut out, v3(x, y, z), 0.6 + noise(k, 53) * 0.55)
+            }
+        }
+    }
+}
+
+/// The whole static diorama.
+pub fn static_mesh() -> Vec<f32> {
+    let out: Vec<f32> = []
+    terrain(mut out)
+    walls(mut out)
+    props(mut out)
+    out
+}
+
+const WATER_Y: f32 = -0.12
+const WATER_N: u32 = 14
+
+fn water_point(i: u32, j: u32, t: f32) -> V3 {
+    let step: f32 = 6.4 / WATER_N.to_f32()
+    let x: f32 = 1.6 - 3.2 + i.to_f32() * step
+    let z: f32 = 1.4 - 3.2 + j.to_f32() * step
+    let y: f32 = WATER_Y + (x * 2.1 + t * 1.7).sin() * 0.04 + (z * 2.6 + t * 1.2).cos() * 0.035
+    v3(x, y, z)
+}
+
+/// Pond surface at time `t`; cells outside the basin are skipped.
+pub fn water_mesh(t: f32) -> Vec<f32> {
+    let out: Vec<f32> = []
+    let color: V3 = v3(0.20, 0.58, 0.80)
+    for i in 0..WATER_N {
+        for j in 0..WATER_N {
+            let a: V3 = water_point(i, j, t)
+            let c: V3 = water_point(i + 1, j + 1, t)
+            if height((a.x + c.x) * 0.5, (a.z + c.z) * 0.5) < 0.1 {
+                let b: V3 = water_point(i, j + 1, t)
+                let d: V3 = water_point(i + 1, j, t)
+                tri(mut out, a, b, c, color)
+                tri(mut out, a, c, d, color)
+            }
+        }
+    }
+    out
+}

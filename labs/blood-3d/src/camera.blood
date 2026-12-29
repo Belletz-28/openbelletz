@@ -1,0 +1,65 @@
+namespace blood3d
+
+// Frame uniforms: view-projection (16, column major), light dir, light colour,
+// ambient colour, sky colour (3 each).
+pub const FRAME_LEN: u64 = 28
+
+pub fn clamp32(x: f32, lo: f32, hi: f32) -> f32 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+/// Orbit camera around the diorama centre plus day/night lighting.
+/// `day` is 1.0 at noon and 0.0 at night.
+pub fn frame_uniforms(yaw: f32, pitch: f32, dist: f32, aspect: f32, day: f32) -> Vec<f32> {
+    let p: f32 = clamp32(pitch, 0.12, 1.4)
+    let r: f32 = clamp32(dist, 9.0, 40.0)
+    let a: f32 = clamp32(aspect, 0.2, 5.0)
+    let d: f32 = clamp32(day, 0.0, 1.0)
+
+    let target: V3 = v3(0.0, -0.8, 0.0)
+    let eye: V3 = v3(p.cos() * yaw.sin() * r, p.sin() * r, p.cos() * yaw.cos() * r)
+    let f: V3 = target.sub(eye).normalize()
+    let s: V3 = f.cross(v3(0.0, 1.0, 0.0)).normalize()
+    let u: V3 = s.cross(f)
+
+    // Keep the island in view on narrow screens by widening the vertical field.
+    let focal: f32 = if a < 1.0 { 2.4 * a } else { 2.4 }
+    let fx: f32 = focal / a
+    let fy: f32 = focal
+    let near: f32 = 0.5
+    let far: f32 = 100.0
+    let za: f32 = (far + near) / (near - far)
+    let zb: f32 = 2.0 * far * near / (near - far)
+
+    let tx: f32 = -s.dot(eye)
+    let ty: f32 = -u.dot(eye)
+    let tz: f32 = f.dot(eye)
+
+    let out: Vec<f32> = []
+    // column 0..3 of projection * view
+    push4(mut out, fx * s.x, fy * u.x, -za * f.x, f.x)
+    push4(mut out, fx * s.y, fy * u.y, -za * f.y, f.y)
+    push4(mut out, fx * s.z, fy * u.z, -za * f.z, f.z)
+    push4(mut out, fx * tx, fy * ty, za * tz + zb, -tz)
+
+    let sun: V3 = v3(0.45, 0.8, 0.35).normalize()
+    let moon: V3 = v3(-0.5, 0.7, -0.3).normalize()
+    push3(mut out, moon.mix(sun, d).normalize())
+    push3(mut out, v3(0.30, 0.40, 0.68).mix(v3(0.95, 0.88, 0.74), d))
+    push3(mut out, v3(0.22, 0.27, 0.42).mix(v3(0.42, 0.46, 0.52), d))
+    push3(mut out, v3(0.04, 0.06, 0.13).mix(v3(0.66, 0.83, 0.94), d))
+    out
+}
+
+fn push3(mut out: Vec<f32>, v: V3) {
+    out.push(v.x)
+    out.push(v.y)
+    out.push(v.z)
+}
+
+fn push4(mut out: Vec<f32>, a: f32, b: f32, c: f32, d: f32) {
+    out.push(a)
+    out.push(b)
+    out.push(c)
+    out.push(d)
+}

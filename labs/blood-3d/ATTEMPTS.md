@@ -1,0 +1,61 @@
+# Attempt log
+
+Question: can an AI agent write correct Blood from the bundled skill, stdlib signatures and compiler diagnostics?
+
+Toolchain, pinned for the whole task: `blood 0.0.26 (#9278c48e, store vintage #33f2e756)`, linux-x86_64,
+Clang 18.1.3, wasm-ld. Full command output is in [ATTEMPTS.raw.log](ATTEMPTS.raw.log), local paths removed.
+
+## Install
+
+- `blood-lang.org` was blocked by the build machine's network, so the official installer was run from the
+  repository at tag `v0.0.26` (`tools/install/install.sh --version 0.0.26`). Whether it is identical to the
+  script served by the website was not checked at install time. Checked afterwards: the website's script
+  differs from the tag's only by an extra upgrade hint, and 0.0.26 was still the latest release.
+- The installer verifies each archive against the release's `SHA256SUMS.txt` and stops on mismatch.
+  The linux-x86_64 digest in that file matches the one in the release notes (`48d85595…`).
+  No cryptographic signatures were found in the installer or release notes.
+
+## What the agent read before writing
+
+Used to write the code: the toolchain's `share/skill/SKILL.md`, `references/language.md`, the first part of
+`references/traps.md`, searches in `std.sig` and `pkg.sig`, and `blood guide ui`, `ffi`, `packages`.
+
+Also seen, so the run is not perfectly clean: the repository's README and `SKILL.md` on `main`,
+`docs/targets.md`, the install script, release notes, `pkg/ui/web/README.md` with a text search of its
+JavaScript, and `bench/wasm/README.md`. No `.blood` source from the Blood repository was read.
+
+## Compile attempts
+
+| # | Command | Result | Compiler diagnostics | What changed before it |
+|---|---|---|---|---|
+| 1 | `check` | pass | none | first version of all sources |
+| 2 | `test` | 3/3 pass | none | |
+| 3 | `lint` | 0 findings | none | |
+| 4 | `build` (wasm) | pass | none | |
+| 5 | `test` | 4/4 pass | none | wall winding, terrain height, night light, new test |
+| 6, 7 | `lint`, `check` | pass | none | |
+| 8, 9, 10 | `test`, `lint`, `check` | pass | none | camera target |
+
+`tools/build.mjs` also runs `blood build`; those runs all passed and are not numbered.
+
+- Attempts to first successful compile: **1**.
+- Attempts to first running WASM module: the first `build` (attempt 4).
+- Attempts to a visually correct scene: one round of fixes after the first screenshot, then camera framing.
+
+## Mistakes, and whether diagnostics helped
+
+No compile attempt failed, so **the quality of Blood's diagnostics was not measured** by this run.
+
+| Mistake | Found by | Diagnostics helped? |
+|---|---|---|
+| All four side walls wound inwards, so the near ones were culled | looking at a screenshot | No: valid code, wrong geometry. Now covered by a test. |
+| A dry hollow outside the water grid | screenshot | No: design error |
+| Island cut off at the bottom of the frame (two adjustments) | screenshot | No: camera values |
+| Demo built at `/` instead of the requested `/blood-3d/` | re-reading the task | No: not a Blood error |
+
+## Reading of the result
+
+For a small, pure, single-threaded numeric module, the skill was enough for a first-try compile. This does not
+show the same for code using ownership-heavy data structures, services, failures or packages: the module
+uses `Vec<f32>`, a `Copy` struct, three `@export` functions and no dependencies. The syntax is close to Rust,
+which probably helped.

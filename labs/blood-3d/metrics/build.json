@@ -1,0 +1,26 @@
+{
+  "blood": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
+  "buildMs": 925,
+  "sizes": {
+    "css": {
+      "raw": 1476,
+      "gzip": 660
+    },
+    "js": {
+      "raw": 8431,
+      "gzip": 3108
+    },
+    "wasm": {
+      "raw": 24503,
+      "gzip": 9219
+    },
+    "html": {
+      "raw": 1540,
+      "gzip": 814
+    }
+  },
+  "total": {
+    "raw": 35950,
+    "gzip": 13801
+  }
+}
