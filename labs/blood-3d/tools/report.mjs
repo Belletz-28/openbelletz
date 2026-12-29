@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 export function measurements() {
   return Object.fromEntries(
-    ['stress', 'erosion', 'build', 'browser', 'v1-lighthouse'].map((key) => [
+    ['probes', 'stress', 'erosion', 'build', 'browser', 'v1-lighthouse'].map((key) => [
       key,
       JSON.parse(readFileSync(new URL('../metrics/' + key + '.json', import.meta.url), 'utf8')),
     ]),

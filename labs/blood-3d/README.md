@@ -8,6 +8,12 @@ Use **New seed** to change it, or open `/blood-3d/?seed=42` to reproduce the ter
 
 [16-second film](assets/vesper.mp4) · [Experiment notes and X draft](STORY.md) · [Original plan](PLAN.md)
 
+## Why Blood?
+
+Open **Why Blood?** to see three compiler checks with accepted and rejected
+examples, the WASM boundary, the cost of integration and the limits of the
+performance comparison. [Decision record and reproduction notes](EVIDENCE.md).
+
 ## Benchmarks
 
 Open **Benchmarks** below the live profiler on desktop or mobile. The simulation pauses
@@ -71,11 +77,13 @@ browser checks, Playwright with Chromium. Run from this directory.
 blood check
 blood lint
 blood test
+node tools/probes.mjs
 node tools/build.mjs
 node tools/erosion.mjs
 node tools/stress.mjs
 node tools/browser-check.mjs
 node tools/standalone.mjs
+node tools/verify.mjs
 SERVE_ONLY=1 node tools/browser-check.mjs
 ```
 
@@ -83,6 +91,17 @@ Serve `dist/` at the site root and visit `/blood-3d/`. The standalone export
 is `dist-wasm/vesper.html`. Set `ARTICLE_URL` at build time for the journal link.
 Set `CHROMIUM` to use a system binary. Run `sh tools/attempt.sh blood test`
 to append a compiler command to the [attempt log](ATTEMPTS.md).
+
+## Visual identity
+
+Keep all presentation outside the alpine scene consistent with
+[Build with Belletz](https://buildwithbelletz.com/en/). The wordmark, ink,
+paper, yellow accents, square controls and type hierarchy follow that page.
+Its Latin WOFF2 assets are served locally with their OFL notices in
+[web/fonts](web/fonts). Bricolage Grotesque is used for display, Geist for
+body text and JetBrains Mono for controls, labels and measurements. The
+brand mark belongs to Build with Belletz. This lab's MIT code license does
+not grant rights to the brand or replace the font licenses.
 
 ## Reproduce the film
 

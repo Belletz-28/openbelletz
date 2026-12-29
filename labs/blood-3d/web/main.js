@@ -241,6 +241,7 @@ function table(labels, rows) {
     for (const [i, v] of row.entries()) element(tr, i ? 'td' : 'th', typeof v === 'number' ? fmt(v) : v)
   }
 }
+let reportURL
 function showReport(data) {
   const { stress, erosion, build, browser } = data
   const title = (text) => element(results, 'h3', text)
@@ -254,7 +255,7 @@ function showReport(data) {
   const cards = element(results, 'div')
   cards.className = 'cards'
   for (const [value, name] of [
-    [(exact.medianMs / cap.medianMs).toFixed(1) + '×', 'Speedup at 32K'],
+    [(exact.medianMs / cap.medianMs).toFixed(1) + '×', 'Visit cap / 32K'],
     [fmt(erosion.blood.dropsPerSecond), 'Blood drops / s'],
     [browser.fps + ' fps', 'Software WebGL'],
   ]) {
@@ -304,7 +305,7 @@ function showReport(data) {
     }
   }
   chooser.onchange()
-  note('Peach · all candidates     /     Mint · four per cell')
+  note('Ink · all candidates     /     Yellow · four per cell')
   table(['Agents', 'Search', 'Median ms', 'p95 ms', 'Visits', 'RMS drift'], rows)
   note(
     '5 warm-up steps + 60 measured at 1/60 s simulation time. Visits include self in the final step. Drift compares paired horizontal positions after 65 steps on a 12-unit island. Capping the first four visits per cell changes trajectories.',
@@ -373,25 +374,136 @@ function showReport(data) {
     browser.requests.join('\n') + '\n\n' + JSON.stringify(data['v1-lighthouse'], null, 2),
   )
   const download = element(results, 'a', 'Download all measurements (JSON)')
-  download.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  download.href = reportURL ??= URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+  )
   download.download = 'vesper-benchmarks.json'
 }
-document.querySelector('#bench').onclick = async () => {
-  report.showModal()
-  if (results.querySelector('table')) return
-  results.textContent = 'Loading measurements…'
+const lab = 'https://github.com/Belletz-28/openbelletz/blob/claude/eager-mayer-tpjbta/labs/blood-3d/'
+function source(parent, name, url) {
+  const a = element(parent, 'a', name)
+  a.href = url.startsWith('https://') ? url : lab + url
+  a.target = '_blank'
+  a.rel = 'noopener'
+}
+function showWhy({ probes, build, erosion, stress }) {
+  const heading = (text) => element(results, 'h3', text)
+  const note = (text) => element(results, 'p', text)
+  const finding = (title, text, link, url) => {
+    const section = element(results, 'section')
+    element(section, 'h3', title)
+    element(section, 'p', text)
+    source(section, link + ' →', url)
+    return section
+  }
+  heading('Would I use Blood again?')
+  note(
+    'Yes for an experiment that needs explicit compiler checks and one simulation module shared between Node and a browser. For this erosion workload I would keep JavaScript if speed were the deciding factor.',
+  )
+  heading('What worked')
+  const checks = finding(
+    'Three mistakes caught before execution',
+    'The compiler rejected a write through a read-only buffer, an undeclared failure and a main function requesting Stdio without a package grant. Each companion case passed after one declaration changed. Expand a pair to inspect both inputs and the compiler output.',
+    'Run the paired checks',
+    'tools/probes.mjs',
+  )
+  for (const probe of probes.probes) {
+    const details = element(checks, 'details')
+    element(details, 'summary', probe.name)
+    for (const key of ['rejected', 'accepted']) {
+      const test = probe[key]
+      element(
+        details,
+        'pre',
+        [test.manifest, test.source, probes.command + ' · exit ' + test.status, test.output].join('\n\n'),
+      )
+    }
+  }
+  note(
+    'These are isolated compiler examples. Vesper uses read and mut parameters and declares caps: []. The failure example is a separate fixture. A package declaration alone cannot establish sandbox security.',
+  )
+  finding(
+    'One module, two hosts',
+    'Node and the browser load the same ' +
+      fmt(build.sizes.wasm.raw) +
+      '-byte WASM binary (' +
+      fmt(build.sizes.wasm.gzip) +
+      ' bytes gzip). It declares ' +
+      build.imports.length +
+      ' imports. The stress test also checks deterministic replay at four populations and both search budgets. These are properties of this build. Other languages can target WASM too.',
+    'Check imports and replay',
+    'tools/stress.mjs',
+  )
+  heading('What it costs')
+  const wins = (k) => erosion.blood.samplesMs.filter((v, i) => v < erosion[k].samplesMs[i]).length
+  finding(
+    'No demonstrated speed advantage',
+    'Erosion median in Node, seed ' +
+      erosion.seed +
+      ' · Blood ' +
+      fmt(erosion.blood.medianMs) +
+      ' ms · C/WASM ' +
+      fmt(erosion.clang.medianMs) +
+      ' ms · JS ' +
+      fmt(erosion.js.medianMs) +
+      ' ms. Blood finished faster than C in ' +
+      wins('clang') +
+      ' of ' +
+      erosion.blood.samplesMs.length +
+      ' measured rounds and faster than JS in ' +
+      wins('js') +
+      '. All 24 output comparisons passed, including warm-ups. A single shared machine and seed cannot establish a general ranking.',
+    'Inspect the comparison',
+    'tools/erosion.mjs',
+  )
+  finding(
+    'More moving parts',
+    'The lab pins Blood 0.0.26 and uses Clang and wasm-ld. The browser host allocates linear memory, passes buffer offsets and lengths, uploads to WebGL and draws the backdrop. A standalone JS implementation of the erosion loop needs no WASM bridge. We did not measure engineering time.',
+    'See the host code',
+    'web/main.js',
+  )
+  finding(
+    'Upgrade risk',
+    'The 0.0.26 release describes Blood as early pre-alpha with no backward compatibility before 1.0. We tested the pinned version only.',
+    'Read the release README',
+    'https://github.com/anomalyco/blood/blob/v0.0.26/README.md',
+  )
+  const exact = stress.agents['32768-exact'],
+    cap = stress.agents['32768-capped']
+  heading('Which part got faster?')
+  note(
+    'The ' +
+      (exact.medianMs / cap.medianMs).toFixed(1) +
+      '× ratio compares two Blood runs at 32,768 agents. Limiting visits changes the trajectories (horizontal RMS drift ' +
+      cap.rmsHorizontalDrift +
+      ' after 65 steps). The full swarm has no C or JavaScript baseline here. Browser FPS also includes rendering.',
+  )
+  source(results, 'Reproduce the evidence →', 'EVIDENCE.md')
+}
+let cachedReport
+async function openReport(why) {
+  if (!report.open) report.showModal()
+  document.querySelector('#reportTitle').textContent = why ? 'Why Blood?' : 'Benchmarks'
+  document.querySelector('#readWhy').setAttribute('aria-pressed', String(why))
+  document.querySelector('#readBench').setAttribute('aria-pressed', String(!why))
+  report.scrollTop = 0
+  results.replaceChildren('Loading evidence…')
   try {
     const embedded = document.body.dataset.report
-    showReport(
-      embedded
-        ? JSON.parse(decodeURIComponent(embedded))
-        : await (await fetch('./benchmarks.json', { cache: 'no-store' })).json(),
-    )
+    cachedReport ??= embedded
+      ? JSON.parse(decodeURIComponent(embedded))
+      : await (await fetch('./benchmarks.json', { cache: 'no-store' })).json()
+    results.replaceChildren()
+    if (document.querySelector('#readWhy').getAttribute('aria-pressed') === 'true') showWhy(cachedReport)
+    else showReport(cachedReport)
   } catch {
+    cachedReport = null
     results.textContent = 'Measurements unavailable. Close and reopen to retry.'
   }
 }
-
+for (const id of ['why', 'readWhy', 'bench', 'readBench']) {
+  document.getElementById(id).onclick = () => openReport(id === 'why' || id === 'readWhy')
+}
 async function start() {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: true })
   if (!gl) throw new Error('WebGL unavailable')

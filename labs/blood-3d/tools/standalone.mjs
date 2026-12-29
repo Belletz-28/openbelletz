@@ -2,11 +2,17 @@ import { measurements } from './report.mjs'
 // Downloadable single-file preview. Deployment still uses the hashed dist/ assets.
 import { readFileSync, writeFileSync } from 'node:fs'
 
+const fonts = ['bricolagegrotesque', 'geist', 'jetbrainsmono']
+const licenses = fonts.map((name) => readFileSync('web/fonts/' + name + '-OFL.txt', 'utf8')).join('\n')
+const css = readFileSync('web/style.css', 'utf8').replace(
+  /\.\.\/fonts\/(\w+)\.woff2/g,
+  (_, font) => 'data:font/woff2;base64,' + readFileSync('web/fonts/' + font + '.woff2').toString('base64'),
+)
 const html = readFileSync('web/index.html', 'utf8')
   .replace('data-report=""', () => 'data-report="' + encodeURIComponent(JSON.stringify(measurements())) + '"')
   .replace(
     '<link rel="stylesheet" href="__STYLE__" />',
-    () => '<style>' + readFileSync('web/style.css', 'utf8') + '</style>',
+    () => '<style>' + css + '</style><!-- ' + licenses.replaceAll('--', '- -') + ' -->',
   )
   .replace(
     '<script type="module" src="__SCRIPT__"></script>',

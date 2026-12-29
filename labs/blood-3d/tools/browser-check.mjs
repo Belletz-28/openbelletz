@@ -17,6 +17,7 @@ const types = {
   css: 'text/css',
   wasm: 'application/wasm',
   json: 'application/json',
+  woff2: 'font/woff2',
 }
 
 const rules = []
@@ -85,6 +86,13 @@ try {
   await desktop.page.locator('#fallback').waitFor({ state: 'hidden' })
   await desktop.page.waitForTimeout(500)
   await shot(desktop.page, 'day')
+  results.wasmSHA256 = await desktop.page.evaluate(async () => {
+    const bytes = await (await fetch(document.body.dataset.wasm)).arrayBuffer()
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
+      b.toString(16).padStart(2, '0'),
+    ).join('')
+  })
+  assert.equal(results.wasmSHA256, JSON.parse(readFileSync(root + 'metrics/build.json')).wasmSHA256)
   results.fps = await desktop.page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -127,14 +135,20 @@ try {
       .evaluate((bar) => bar.value)
     assert.equal(actual, measured.agents['32768-capped'][key])
   }
-  await desktop.page.click('#report button')
+  await desktop.page.click('#readWhy')
+  await desktop.page.waitForSelector('#results section')
+  assert.equal(await desktop.page.locator('#results details').count(), 3)
+  await desktop.page.locator('#results summary').first().click()
+  assert.match(await desktop.page.locator('#results').innerText(), /cannot_mutate_immutable_borrow/)
+  await shot(desktop.page, 'why')
+  await desktop.page.click('#report form button')
   assert.deepEqual(desktop.log.errors, [], 'no console or CSP errors')
   assert.ok(
     desktop.log.requests.every((u) => u.startsWith(base) || u.startsWith('data:')),
     'same-origin requests only',
   )
   assert.deepEqual(await desktop.context.cookies(), [])
-  results.requests = desktop.log.requests.map((u) => new URL(u).pathname)
+  results.requests = [...new Set(desktop.log.requests.map((u) => new URL(u).pathname))]
 
   const mobile = await open({
     viewport: { width: 390, height: 844 },
@@ -150,7 +164,10 @@ try {
   await mobile.page.waitForTimeout(800)
   assert.ok(still.equals(await pixels(mobile.page)), 'reduced motion keeps the scene still')
   await shot(mobile.page, 'mobile')
-  await mobile.page.click('#bench')
+  await mobile.page.click('#why')
+  await mobile.page.waitForSelector('#results section')
+  await shot(mobile.page, 'why-mobile')
+  await mobile.page.click('#readBench')
   await mobile.page.waitForSelector('#results table')
   assert.equal(await mobile.page.locator('#results table').count(), 4)
   assert.equal(await mobile.page.locator('#results table').first().locator('tbody tr').count(), 8)

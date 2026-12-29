@@ -55,24 +55,39 @@ The benchmark rotates execution order and excludes three warm-up rounds,
 field resets and verification. These results describe one workload on a
 shared host. [Raw erosion results](metrics/erosion.json)
 
+## Would I use Blood again?
+
+For this lab I would. I could keep the simulation in one WASM module and
+check its interface before running it. I tried writing through a read-only
+buffer, propagating an undeclared error and requesting Stdio in a sample
+entry point with an empty capability list. The checker rejected all three.
+Each one passed after changing a single declaration.
+
+That comes with a pinned pre-alpha toolchain and a JavaScript host that
+still manages memory views and GPU uploads. For erosion alone, I would
+keep JavaScript on this host. Blood finished faster than JavaScript in
+3 of 21 timed rounds and faster than C in 10. The 13.6× improvement came
+from changing how many neighbours each agent sees.
+
+[Decision record, compiler diagnostics and verification steps](EVIDENCE.md)
+
 ## What the camera hides
 
-The initial page weighs 25,862 bytes gzip across four files, including
+The initial page weighs 176,562 bytes when the seven files are gzipped separately at level 9, including
 12,955 bytes of compressed WASM. Open **Benchmarks** for the separate
 report and the JSON download. The CPU measurements ran under Node v24.22.3
 on an AMD EPYC 9V74 cloud host with a two-CPU quota.
 
-Headless Chromium with SwiftShader averaged **1 fps** at 1280 × 800 over
+Headless Chromium with SwiftShader averaged **1.4 fps** at 1280 × 800 over
 five seconds with 8,192 agents. This includes software rendering. Physical
 GPUs and phones remain unmeasured. The film steps through 384 frames offline.
 [Browser report](metrics/browser.json)
 
 ## X draft
 
-Three streams of light. One mountain carved by 240,000 droplets.
+Why Blood? Three small compiler tests caught three mistakes. JS still won the erosion test.
 
-I pushed Blood → WASM to 32,768 agents. Full search took 335 ms/step. Four visits per cell took 25 ms.
+A 13.6× speedup at 32,768 agents came from checking fewer neighbours. Both runs used Blood.
 
-Node medians. Offline clip with 8,192 agents.
-
+Offline clip · 8,192 agents
 https://github.com/Belletz-28/openbelletz/pull/1

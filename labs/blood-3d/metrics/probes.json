@@ -1,0 +1,54 @@
+{
+  "version": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
+  "command": "blood check --offline --no-color",
+  "probes": [
+    {
+      "name": "Read-only buffer",
+      "code": "cannot_mutate_immutable_borrow",
+      "rejected": {
+        "manifest": "Package { name: \"probe\", caps: [] }",
+        "source": "namespace probe\npub fn change(h: [f32]) { h[0] = 0.0 }",
+        "status": 1,
+        "output": "[check] rejected cannot_mutate_immutable_borrow: this parameter is a read borrow, so it cannot be written through: declare it `mut` in the signature (`mut x: T`) and pass `mut x` at every call site, or mutate an owned `x.clone()` (probe.change) at src/main.blood:2:27 (expr 2)\n --> src/main.blood:2:27\n  |\n2 | pub fn change(h: [f32]) { h[0] = 0.0 }\nerror: 1 definition(s) refused"
+      },
+      "accepted": {
+        "manifest": "Package { name: \"probe\", caps: [] }",
+        "source": "namespace probe\npub fn change(mut h: [f32]) { h[0] = 0.0 }",
+        "status": 0,
+        "output": "ok: check"
+      }
+    },
+    {
+      "name": "Failure propagation",
+      "code": "unhandled_failure",
+      "rejected": {
+        "manifest": "Package { name: \"probe\", caps: [] }",
+        "source": "namespace probe\n@derive(Copy)\npub struct TooHigh { index: u32 }\nfn read(i: u32) -> u32 fails { TooHigh } {\n    if i > 64 { fail TooHigh { index: i } } else { i }\n}\npub fn sample(i: u32) -> u32 { read(i)? }",
+        "status": 1,
+        "output": "[check] rejected unhandled_failure: `probe.TooHigh` is not handled here — add `probe.TooHigh` to this function's `fails { ... }` clause (`fails { probe.TooHigh }` where it has none), or handle it with `try { ... } catch { probe.TooHigh { .. } => ... }` (probe.sample) at src/main.blood:7:32 (expr 0)\n --> src/main.blood:7:32\n  |\n7 | pub fn sample(i: u32) -> u32 { read(i)? }\n  hint: add `fails { probe.TooHigh }` to the signature to propagate this failure, or handle it here: `try { ... } catch { probe.TooHigh { .. } => ... }` (inside a `test \"...\" { ... }` block no `fails` row is needed)\nerror: 1 definition(s) refused"
+      },
+      "accepted": {
+        "manifest": "Package { name: \"probe\", caps: [] }",
+        "source": "namespace probe\n@derive(Copy)\npub struct TooHigh { index: u32 }\nfn read(i: u32) -> u32 fails { TooHigh } {\n    if i > 64 { fail TooHigh { index: i } } else { i }\n}\npub fn sample(i: u32) -> u32 fails { TooHigh } { read(i)? }",
+        "status": 0,
+        "output": "ok: check"
+      }
+    },
+    {
+      "name": "Entry point capability",
+      "code": "service_wiring",
+      "rejected": {
+        "manifest": "Package { name: \"probe\", caps: [] }",
+        "source": "namespace probe\npub fn main() needs { std.sys.Stdio } { std.sys.Stdio.eprintln(\"hello\") }",
+        "status": 1,
+        "output": "[check] rejected service_wiring: cannot provide `std.sys.Stdio`: package does not declare capability `.Stdio` (probe.main) at src/main.blood:2:41 (expr 0)\n --> src/main.blood:2:41\n  |\n2 | pub fn main() needs { std.sys.Stdio } { std.sys.Stdio.eprintln(\"hello\") }\n  hint: add the missing capability to `caps: [...]` in `package.blood`, or provide only the needed layers\nerror: 1 definition(s) refused"
+      },
+      "accepted": {
+        "manifest": "Package { name: \"probe\", caps: [.Stdio] }",
+        "source": "namespace probe\npub fn main() needs { std.sys.Stdio } { std.sys.Stdio.eprintln(\"hello\") }",
+        "status": 0,
+        "output": "ok: check"
+      }
+    }
+  ]
+}

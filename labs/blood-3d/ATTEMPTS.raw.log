@@ -106,3 +106,16 @@ ok: built blood3d -> dist-wasm/blood3d.wasm
 === attempt 34 | exit 0 | 441 ms | node tools/build.mjs
 ok: built blood3d -> dist-wasm/blood3d.wasm
 {"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":56,"sizes":{"css":{"raw":5862,"gzip":1950},"js":{"raw":25725,"gzip":9683},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":3064,"gzip":1274}},"total":{"raw":66792,"gzip":25862}}
+=== attempt 35 | exit 0 | 263 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":51,"sizes":{"bricolage.woff2":{"raw":77836,"gzip":77867},"geist.woff2":{"raw":29400,"gzip":29428},"jetbrains.woff2":{"raw":40404,"gzip":40437},"css":{"raw":6226,"gzip":2060},"js":{"raw":25725,"gzip":9683},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":3799,"gzip":1598}},"total":{"raw":215531,"gzip":174028}}
+=== attempt 36 | exit 0 | 17933 ms | node tools/probes.mjs
+Read-only buffer cannot_mutate_immutable_borrow → accepted
+Failure propagation unhandled_failure → accepted
+Entry point capability service_wiring → accepted
+=== attempt 37 | exit 0 | 482 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"imports":[],"wasmSHA256":"92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2","blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":22,"sizes":{"bricolage.woff2":{"raw":77836,"gzip":77867},"geist.woff2":{"raw":29400,"gzip":29428},"jetbrains.woff2":{"raw":40404,"gzip":40437},"css":{"raw":9149,"gzip":2671},"js":{"raw":30761,"gzip":11478},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":4329,"gzip":1691}},"total":{"raw":224020,"gzip":176527}}
+=== attempt 38 | exit 0 | 188 ms | node tools/build.mjs
+ok: built blood3d -> dist-wasm/blood3d.wasm
+{"imports":[],"wasmSHA256":"92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2","blood":"blood 0.0.26 (#9278c48e, store vintage #33f2e756)","buildMs":26,"sizes":{"bricolage.woff2":{"raw":77836,"gzip":77867},"geist.woff2":{"raw":29400,"gzip":29428},"jetbrains.woff2":{"raw":40404,"gzip":40437},"css":{"raw":9356,"gzip":2707},"js":{"raw":30761,"gzip":11478},"wasm":{"raw":32141,"gzip":12955},"html":{"raw":4329,"gzip":1690}},"total":{"raw":224227,"gzip":176562}}

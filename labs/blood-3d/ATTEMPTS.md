@@ -75,3 +75,18 @@ Attempts 26 onward cover the new mountain generator, counter-rotating streams
 and browser host. The original CLI versions still apply. The test runner cached
 two native tests on attempt 30. The separate Node checks exercise the compiled
 WebAssembly directly, including trajectory replay and terrain clearance.
+
+## Interface and compiler probes
+
+Attempts 35 onward keep the alpine simulation unchanged. The published probe
+command runs six offline compiler checks in a disposable package. Its three
+expected refusals are recorded alongside three accepted controls in
+[metrics/probes.json](metrics/probes.json). The wrapper exits successfully
+only if the refusals match the expected codes and the controls pass.
+
+During exploratory setup outside the project, an initial Stdio example used
+`println`. After the Stdio grant, the checker reported `dot_call` for that
+unavailable method. Both sides of the published pair use `eprintln`, so the
+grant is the only difference. Those scratch checks are separate from the
+project command log. The installed guide command rejected the permissions
+of the temporary installation root, so its bundled Markdown was read directly.

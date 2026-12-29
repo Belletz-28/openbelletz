@@ -1,0 +1,81 @@
+// Audit a published run from its samples and files. No benchmarks are rerun.
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
+import { measurements } from './report.mjs'
+
+const data = measurements()
+const { stress, erosion, build, browser, probes } = data
+const read = (path) => readFileSync(path)
+const site = 'dist/blood-3d/'
+assert.deepEqual(JSON.parse(read(site + 'benchmarks.json')), data)
+const html = read('dist-wasm/vesper.html').toString()
+assert.deepEqual(JSON.parse(decodeURIComponent(html.match(/data-report="([^"]+)"/)[1])), data)
+const binary = read('dist-wasm/blood3d.wasm')
+const sha = createHash('sha256').update(binary).digest('hex')
+assert.equal(build.wasmSHA256, sha)
+assert.equal(browser.wasmSHA256, sha)
+assert.equal(browser.passed, true)
+assert.deepEqual(build.imports, [])
+assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(binary)), [])
+assert.deepEqual(read(site + 'assets/blood3d.' + sha.slice(0, 10) + '.wasm'), binary)
+assert.ok(html.includes('data:application/wasm;base64,' + binary.toString('base64')))
+const total = { raw: 0, gzip: 0 }
+for (const [name, size] of Object.entries(build.sizes)) {
+  const file =
+    name === 'html'
+      ? 'index.html'
+      : name.endsWith('.woff2')
+        ? 'fonts/' + name
+        : 'assets/' + readdirSync(site + 'assets').find((f) => f.endsWith('.' + name))
+  const bytes = read(site + file)
+  assert.deepEqual(size, { raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length })
+  total.raw += size.raw
+  total.gzip += size.gzip
+}
+assert.deepEqual(total, build.total)
+assert.equal(probes.version, build.blood)
+assert.deepEqual(
+  probes.probes.map((p) => p.code),
+  ['cannot_mutate_immutable_borrow', 'unhandled_failure', 'service_wiring'],
+)
+for (const { code, rejected, accepted } of probes.probes) {
+  assert.ok(rejected.status > 0 && rejected.output.includes('rejected ' + code + ':'))
+  assert.equal(accepted.status, 0)
+}
+function checkStats(m, n) {
+  const sorted = m.samplesMs.toSorted((a, b) => a - b)
+  assert.equal(sorted.length, n)
+  assert.ok(sorted.every((x) => Number.isFinite(x) && x >= 0))
+  const median = (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2
+  // Samples are saved to 6 decimals, reported statistics to 3.
+  assert.ok(Math.abs(median - m.medianMs) < 0.000501)
+  assert.ok(Math.abs(sorted[Math.ceil(0.95 * n) - 1] - m.p95Ms) < 0.000501)
+  return median
+}
+assert.equal(erosion.equal, true)
+assert.equal(stress.seed, erosion.seed)
+for (const name of ['blood', 'clang', 'js']) {
+  const median = checkStats(erosion[name], 21)
+  assert.equal(Math.round((1000 * erosion.count) / median), erosion[name].dropsPerSecond)
+}
+for (const key of ['land', 'forest', 'sea']) checkStats(stress[key], 60)
+for (const count of [1024, 8192, 16384, 32768]) {
+  for (const mode of ['exact', 'capped']) {
+    const m = stress.agents[count + '-' + mode]
+    checkStats(m, 60)
+    assert.equal(m.visits.length, 60)
+    assert.equal(m.visits.at(-1), m.lastCandidateVisits)
+    if (mode === 'capped') assert.ok(m.visits.every((v) => v <= 36 * count))
+  }
+}
+const fasterThan = (other) => erosion.blood.samplesMs.filter((v, i) => v < erosion[other].samplesMs[i]).length
+console.log({
+  sha,
+  total,
+  rounds: 21,
+  fasterThanJS: fasterThan('js'),
+  fasterThanC: fasterThan('clang'),
+  searchRatio: stress.agents['32768-exact'].medianMs / stress.agents['32768-capped'].medianMs,
+})
