@@ -1,0 +1,31 @@
+namespace blood3d
+
+@derive(Copy)
+pub struct V3 {
+    x: f32
+    y: f32
+    z: f32
+}
+
+pub fn v3(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
+pub fn V3.add(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn V3.sub(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn V3.scale(a: V3, s: f32) -> V3 { v3(a.x * s, a.y * s, a.z * s) }
+pub fn V3.dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn V3.cross(a: V3, b: V3) -> V3 {
+    v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+}
+pub fn V3.normalize(a: V3) -> V3 {
+    let l: f32 = a.dot(a).sqrt()
+    if l <= 0.000001 { a } else { a.scale(1.0 / l) }
+}
+pub fn V3.mix(a: V3, b: V3, t: f32) -> V3 { a.add(b.sub(a).scale(t)) }
+
+/// Deterministic value in [0, 1) from two integers.
+@overflow(wrap)
+pub fn noise(a: u32, b: u32) -> f32 {
+    let h: u32 = a * 374761393 + b * 668265263
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    (h & 65535).to_f32() / 65536.0
+}

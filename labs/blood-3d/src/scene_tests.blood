@@ -1,0 +1,23 @@
+namespace blood3d
+
+test "frame uniforms have the documented length and clamp pitch" {
+    let a: Vec<f32> = frame_uniforms(0.0, 9.0, 18.0, 1.5, 1.0)
+    let b: Vec<f32> = frame_uniforms(0.0, 1.4, 18.0, 1.5, 1.0)
+    assert a.len() == FRAME_LEN
+    assert a[5] == b[5]
+}
+
+test "inverse transform of a constant spectrum is an impulse" {
+    let a: Vec<V3> = []
+    for i in 0..64u64 { a.push(v3(1.0,0.0,0.0)) }
+    inverse(mut a,0,1)
+    assert a[0].x == 64.0
+    for i in 1..64u64 { assert a[i].x == 0.0 }
+}
+
+test "wave spectrum moves and remains bounded" {
+    let a: Vec<V3> = waves(0.0)
+    let b: Vec<V3> = waves(1.0)
+    assert a[0].x != b[0].x
+    for v in b { assert v.x > -0.2 && v.x < 0.2 }
+}

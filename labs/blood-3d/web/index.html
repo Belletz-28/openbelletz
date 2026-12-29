@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, follow" />
+    <meta
+      name="description"
+      content="A living island and up to 32,768 interacting agents simulated in Blood and WebAssembly."
+    />
+    <title>Vesper — Blood 3D · Build with Belletz</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="__STYLE__" />
+    <script type="module" src="__SCRIPT__"></script>
+  </head>
+  <body data-report="" data-wasm="__WASM__">
+    <main>
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <canvas
+        id="scene"
+        tabindex="0"
+        aria-label="Alpine lake at dusk. Arrow keys orbit, plus and minus zoom."
+      ></canvas>
+      <div id="fallback" role="status">
+        <p id="fallback-text">
+          Loading the 3D scene… If this message stays, your browser cannot run it: it needs JavaScript, WebGL
+          and WebAssembly.
+        </p>
+      </div>
+      <header>
+        <a class="brand" href="https://buildwithbelletz.com/en/"
+          ><svg
+            class="logo__mark"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 265 246"
+            width="52"
+            height="48"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              class="logo__yellow"
+              d="M110 125 H191 C225 125 250 148 250 178 C250 210 226 231 190 231 H54 L76 199 H190 C208 199 222 190 222 177 C222 164 211 156 190 156 H89 Z"
+            ></path>
+            <rect class="logo__yellow" x="12" y="174" width="28" height="28"></rect>
+            <rect class="logo__yellow" x="48" y="143" width="28" height="28"></rect>
+            <path fill="currentColor" d="M18 110 L80 13 H102 L40 110 Z M62 110 L124 13 H146 L84 110 Z"></path>
+            <path
+              fill="currentColor"
+              d="M166 13 H191 C227 13 249 36 249 69 C249 99 228 120 195 120 H103 L124 87 H192 C210 87 221 81 221 69 C221 53 211 46 192 46 H146 Z"
+            ></path></svg
+          ><span><small>build with</small>Belletz</span></a
+        >
+        <h1>Vesper<span>.</span></h1>
+        <p>Lab / Blood → WASM</p>
+      </header>
+      <aside>
+        <div class="label">Live profiler</div>
+        <pre id="stats"></pre>
+        <div class="actions">
+          <button id="why" aria-haspopup="dialog">Why Blood?</button
+          ><button id="bench" aria-haspopup="dialog">Benchmarks</button>
+        </div>
+      </aside>
+      <div id="controls" hidden>
+        <div id="phase"></div>
+        <div class="row">
+          <button id="world">New seed</button>
+          <button id="replay">Replay</button>
+          <button id="day">Night</button>
+          <button id="motion">Pause</button>
+        </div>
+        <div class="row">
+          <label
+            >Agents
+            <select id="count">
+              <option value="1024">1,024</option>
+              <option value="8192">8,192</option>
+              <option value="16384">16,384</option>
+              <option value="32768">32,768</option>
+            </select></label
+          >
+          <label
+            >Search
+            <select id="search">
+              <option value="4">4 per cell</option>
+              <option value="0">All · slow</option>
+            </select></label
+          >
+        </div>
+      </div>
+    </main>
+    <dialog id="report" aria-labelledby="reportTitle">
+      <div class="reportHead">
+        <div>
+          <div class="label">Build with Belletz / Lab / Vesper</div>
+          <h2 id="reportTitle">Benchmarks</h2>
+        </div>
+        <form method="dialog"><button autofocus>Close ×</button></form>
+      </div>
+      <nav aria-label="Lab report">
+        <button id="readWhy">Why Blood?</button><button id="readBench">Benchmarks</button>
+      </nav>
+      <div id="results" aria-live="polite"></div>
+    </dialog>
+    <footer>
+      <a href="__ARTICLE__">Journal</a>
+      <a href="https://github.com/Belletz-28/openbelletz/pull/1">Source</a>
+      <span>Drag or arrows to orbit · scroll, pinch or +/− to zoom</span>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+Package {
+    name: "blood3d"
+    caps: []
+    ffi: Ffi { symbols: ["b3d_*"] }
+}

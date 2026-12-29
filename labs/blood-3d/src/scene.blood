@@ -1,0 +1,77 @@
+namespace blood3d
+
+// Vertex layout: position, normal, colour (9 f32).
+pub const STRIDE: u64 = 9
+fn push_v3(mut out: Vec<f32>, v: V3) {
+    out.push(v.x)
+    out.push(v.y)
+    out.push(v.z)
+}
+
+/// Flat-shaded triangle, counter-clockwise seen from the lit side.
+fn tri(mut out: Vec<f32>, a: V3, b: V3, c: V3, color: V3) {
+    let n: V3 = b.sub(a).cross(c.sub(a)).normalize()
+    push_v3(mut out, a)
+    push_v3(mut out, n)
+    push_v3(mut out, color)
+    push_v3(mut out, b)
+    push_v3(mut out, n)
+    push_v3(mut out, color)
+    push_v3(mut out, c)
+    push_v3(mut out, n)
+    push_v3(mut out, color)
+}
+fn cone(mut out: Vec<f32>, base: V3, radius: f32, h: f32, color: V3) {
+    let top: V3 = base.add(v3(0.0, h, 0.0))
+    for k in 0..6u32 {
+        let a0: f32 = k.to_f32() * 1.0471976
+        let a1: f32 = (k + 1).to_f32() * 1.0471976
+        let p0: V3 = base.add(v3(a0.cos() * radius, 0.0, a0.sin() * radius))
+        let p1: V3 = base.add(v3(a1.cos() * radius, 0.0, a1.sin() * radius))
+        tri(mut out, p1, p0, top, color)
+        tri(mut out, p0, p1, base, color.scale(0.7))
+    }
+}
+
+
+@export("b3d_forest")
+pub fn b3d_forest(seed: u32, growth: f32, h: [f32], mut dst: [f32]) -> u32 {
+    if h.len() < AREA*2 { return 0 }
+    let out: Vec<f32> = []
+    for k in 0..2900u32 {
+        let i: u64 = (noise(k,seed)*148225.0).to_u64()
+        let y: f32 = h[i]
+        if i > N && i < AREA-N && y > 0.14 && y < 1.65 && (h[i+1]-y).abs()+(h[i+N]-y).abs() < 0.079 {
+            let size: f32 = (0.16 + noise(k,93)*0.36)*clamp32(growth*2.0-noise(k,21),0.0,1.0)
+            if size > 0.02 && h[i+AREA] < 35.0 {
+                let p: V3 = v3((i%N).to_f32()/32.0-6.0,y-0.045,(i/N).to_f32()/32.0-6.0)
+                let c: V3 = v3(0.035,0.21,0.16).mix(v3(0.36,0.57,0.18),noise(k,28))
+                cone(mut out,p,size*0.23,size,c)
+                cone(mut out,p.add(v3(0.0,size*0.36,0.0)),size*0.18,size*0.82,c.scale(1.23))
+            }
+        }
+    }
+    if out.len() > dst.len() { return 0 }
+    for i in 0..out.len() { dst[i] = out[i] }
+    out.len().to_u32()
+}
+
+@export("b3d_edges")
+pub fn b3d_edges(level: f32, mut dst: [f32]) -> u32 {
+    let out: Vec<f32> = []
+    for side in 0..4u32 {
+        let a: f32 = side.to_f32()*1.57079633
+        let u: V3 = v3(a.cos(),0.0,a.sin())
+        let mid: V3 = v3(-u.z*6.0,0.0,u.x*6.0)
+        let left: V3 = mid.sub(u.scale(6.0))
+        let right: V3 = mid.add(u.scale(6.0))
+        let top: V3 = v3(0.0,level,0.0)
+        let base: V3 = v3(0.0,-1.62,0.0)
+        let c: V3 = v3(0.08,0.44,0.52)
+        tri(mut out,left.add(base),right.add(base),right.add(top),c)
+        tri(mut out,left.add(base),right.add(top),left.add(top),c)
+    }
+    if dst.len() < out.len() { return 0 }
+    for i in 0..out.len() { dst[i] = out[i] }
+    out.len().to_u32()
+}

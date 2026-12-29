@@ -1,0 +1,40 @@
+{
+  "imports": [],
+  "wasmSHA256": "92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2",
+  "blood": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
+  "buildMs": 24,
+  "sizes": {
+    "bricolage.woff2": {
+      "raw": 77836,
+      "gzip": 77867
+    },
+    "geist.woff2": {
+      "raw": 29400,
+      "gzip": 29428
+    },
+    "jetbrains.woff2": {
+      "raw": 40404,
+      "gzip": 40437
+    },
+    "css": {
+      "raw": 9557,
+      "gzip": 2764
+    },
+    "js": {
+      "raw": 36612,
+      "gzip": 13599
+    },
+    "wasm": {
+      "raw": 32141,
+      "gzip": 12955
+    },
+    "html": {
+      "raw": 4329,
+      "gzip": 1692
+    }
+  },
+  "total": {
+    "raw": 230279,
+    "gzip": 178742
+  }
+}
