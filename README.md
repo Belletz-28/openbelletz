@@ -6,7 +6,7 @@ The main site repository stays private for operational reasons. Everything that 
 
 ## Structure
 
-- [`labs/blood-3d/`](labs/blood-3d/) — Vesper, a procedural island and swarm stress test in Blood compiled to WebAssembly.
+- [`labs/blood-3d/`](labs/blood-3d/) — Vesper, a procedural island and swarm stress test in Blood compiled to WebAssembly. [Live lab](https://labs.buildwithbelletz.com/blood-3d/) · [Article](https://buildwithbelletz.com/en/journal/lab/blood-wasm-vesper/)
 - [`labs/journal-scout/`](labs/journal-scout/) — Standalone local pipeline (`collect → redact → extract → draft`) that turns a day of git commits into structured, post-checked Markdown drafts using `llama.cpp`.
 - [`templates/indexnow/`](templates/indexnow/) — Standalone IndexNow submission script handling shallow build clones (`HEAD~1` fetch with sitemap fallback).
 
