@@ -2,7 +2,7 @@
   "imports": [],
   "wasmSHA256": "92ebf866dcf4a73791959ee22a5f353b1f81572f41590a2859a3f0bf22009fb2",
   "blood": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
-  "buildMs": 24,
+  "buildMs": 2833,
   "sizes": {
     "bricolage.woff2": {
       "raw": 77836,
@@ -29,12 +29,12 @@
       "gzip": 12955
     },
     "html": {
-      "raw": 4329,
-      "gzip": 1692
+      "raw": 4346,
+      "gzip": 1698
     }
   },
   "total": {
-    "raw": 230279,
-    "gzip": 178742
+    "raw": 230296,
+    "gzip": 178748
   }
 }
